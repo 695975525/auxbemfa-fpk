@@ -1,2 +1,6 @@
 #!/bin/bash
+PKGETC="${TRIM_PKGETC:-}"
+if [ -n "$PKGETC" ] && [ -f "$PKGETC/config.json" ]; then
+  cp -f "$PKGETC/config.json" "$PKGETC/config.json.bak"
+fi
 exit 0

@@ -225,6 +225,7 @@
       <div class="btns">
         <a id="ab_gh_btn" class="linkbtn" href="#" target="_blank" rel="noopener">打开 GitHub 项目 ↗</a>
         <a class="linkbtn ghost" id="ab_issue_btn" href="#" target="_blank" rel="noopener">反馈问题 ↗</a>
+        <button class="linkbtn ghost" type="button" onclick="resetConfig()">清除本机配置</button>
       </div>
     </div>
   </section>
@@ -450,6 +451,15 @@ async function loadAbout(){
     if(url){ gh.href=url; iss.href=url.replace(/\/$/,'')+'/issues'; }
     else { gh.style.display='none'; iss.style.display='none'; }
   }catch(e){}
+}
+
+async function resetConfig(){
+  if(!confirm('确定清除本机配置？会删除所有空调和巴法云私钥，且不可恢复。')) return;
+  try{
+    await call('/api/reset', {method:'POST', body:'{}'});
+    toast('已清除，重启中…');
+    setTimeout(()=>location.reload(), 2800);
+  }catch(e){ toast('清除失败: '+e.message); }
 }
 
 (function initTab(){

@@ -16,6 +16,10 @@ if [ ! -x "$PKGVAR/venv/bin/python" ]; then
   python3 -m venv "$PKGVAR/venv" || fail "创建 Python 虚拟环境失败"
 fi
 "$PKGVAR/venv/bin/pip" install --no-cache-dir -r "$APPDEST/server/requirements.txt" || fail "安装 Python 依赖失败"
+# 升级前备份若存在、而当前配置丢失，则恢复，确保升级不丢配置
+if [ ! -f "$PKGETC/config.json" ] && [ -f "$PKGETC/config.json.bak" ]; then
+  cp -f "$PKGETC/config.json.bak" "$PKGETC/config.json"
+fi
 python3 "$APPDEST/server/init_config.py" || fail "生成配置失败"
 if [ -n "${TRIM_UID:-}" ]; then
   chown -R "$TRIM_UID:${TRIM_GID:-$TRIM_UID}" "$PKGVAR" "$PKGETC" 2>/dev/null || true

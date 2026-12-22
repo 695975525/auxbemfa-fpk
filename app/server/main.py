@@ -580,6 +580,18 @@ def save_config(obj):
     return cfg
 
 
+def reset_config():
+    """恢复出厂：清空巴法云与空调配置（供『关于』页手动触发）。"""
+    global cfg
+    cfg = {
+        "bemfa": {"uid": "", "host": "bemfa.com", "port": 9503, "tls": True},
+        "poll_interval": 10,
+        "devices": [],
+    }
+    _write_cfg()
+    return cfg
+
+
 def about_json():
     data = {
         "name": "奥克斯空调 · 设备桥",
@@ -711,6 +723,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?")[0]
+        if path == "/api/reset":
+            try:
+                reset_config()
+                self._send(200, json.dumps({"ok": True}))
+                schedule_restart(0.8)
+            except Exception as e:  # noqa: BLE001
+                log.warning("重置配置失败: %s", e)
+                self._send(500, json.dumps({"error": str(e)}))
+            return
         if path in ("/api/bemfa", "/api/devices", "/api/config", "/api/settings"):
             try:
                 n = int(self.headers.get("Content-Length", "0"))

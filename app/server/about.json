@@ -3,6 +3,6 @@
   "desc": "局域网直连奥克斯（Broadlink 模块）空调，提供本地控制页面（开关/温度/模式/风速），可选通过巴法云同步到米家/小爱。仅支持 Broadlink 模块机型；NAS 需与空调同一局域网。",
   "author": "Wowo",
   "url": "https://github.com/695975525/auxbemfa-fpk",
-  "version": "1.0.11",
+  "version": "1.0.12",
   "license": "MIT"
 }
