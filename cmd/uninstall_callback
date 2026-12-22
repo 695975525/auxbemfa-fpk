@@ -1,6 +1,17 @@
 #!/bin/bash
+APPDEST="${TRIM_APPDEST:-$(cd "$(dirname "$0")/.." && pwd)}"
+PKGETC="${TRIM_PKGETC:-}"
 PKGVAR="${TRIM_PKGVAR:-}"
-if [ -n "$PKGVAR" ] && [ -d "$PKGVAR/venv" ]; then
-  rm -rf "$PKGVAR/venv"
+# 先停服务
+"$APPDEST/cmd/main" stop >/dev/null 2>&1 || true
+# 卸载即清理本机配置与运行数据，保证重装后是全新状态
+if [ -n "$PKGETC" ] && [ -f "$PKGETC/config.json" ]; then
+  rm -f "$PKGETC/config.json"
+fi
+if [ -n "$PKGETC" ] && [ -f "$PKGETC/about.json" ]; then
+  rm -f "$PKGETC/about.json"
+fi
+if [ -n "$PKGVAR" ]; then
+  rm -rf "$PKGVAR/venv" "$PKGVAR/app.pid" "$PKGVAR/app.log"
 fi
 exit 0
