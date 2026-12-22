@@ -1,0 +1,18 @@
+{
+  ".url": {
+    "auxbemfa.main": {
+      "title": "奥克斯空调",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "http",
+      "port": "18087",
+      "url": "/",
+      "allUsers": true,
+      "feature": {
+        "app": {
+          "navigationStyle": "default"
+        }
+      }
+    }
+  }
+}

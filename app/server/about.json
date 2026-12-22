@@ -1,0 +1,8 @@
+{
+  "name": "奥克斯空调 · 设备桥",
+  "desc": "把奥克斯（Broadlink 模块）空调直接接入米家/小爱，无需 Home Assistant。内置本地控制面板，可开关、调温、切模式、调风速，并通过巴法云同步到米家。",
+  "author": "Wowo",
+  "url": "https://github.com/695975525/auxbemfa-fpk",
+  "version": "1.0.9",
+  "license": "MIT"
+}

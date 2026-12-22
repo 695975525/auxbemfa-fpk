@@ -1,0 +1,6 @@
+#!/bin/bash
+PKGVAR="${TRIM_PKGVAR:-}"
+if [ -n "$PKGVAR" ] && [ -d "$PKGVAR/venv" ]; then
+  rm -rf "$PKGVAR/venv"
+fi
+exit 0

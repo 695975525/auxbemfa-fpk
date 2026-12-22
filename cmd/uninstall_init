@@ -1,0 +1,4 @@
+#!/bin/bash
+APPDEST="${TRIM_APPDEST:-$(cd "$(dirname "$0")/.." && pwd)}"
+"$APPDEST/cmd/main" stop >/dev/null 2>&1 || true
+exit 0

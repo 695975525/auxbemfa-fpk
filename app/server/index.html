@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>奥克斯空调 · 设备桥</title>
+<style>
+  :root{
+    --bg:#fbfaf7; --bg2:#f6f3ec; --panel:#ffffff; --panel2:#fdfcf9; --line:#ece6db;
+    --text:#4a3f35; --muted:#8d7f70; --accent:#c2855a; --accent2:#e3b183;
+    --ok:#5b9e6d; --danger:#c15a52; --warn:#c99a3f; --radius:16px;
+    --shadow:0 10px 30px rgba(120,95,60,.10);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:radial-gradient(1000px 500px at 15% -12%, #ffffff 0%, transparent 60%),
+               radial-gradient(800px 460px at 100% 0%, #fdfaf4 0%, transparent 55%), var(--bg);
+    color:var(--text); font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    padding:18px; min-height:100%;
+  }
+  .wrap{max-width:1120px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,#e3b183,#c2855a);display:grid;place-items:center;font-size:22px;color:#fff;box-shadow:0 8px 20px rgba(194,133,90,.35)}
+  h1{font-size:20px;margin:0;letter-spacing:.5px;color:#4a3f35}
+  .status{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--danger);box-shadow:0 0 10px currentColor}
+  .dot.on{background:var(--ok)}
+
+  .tabs{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px;margin-bottom:16px;overflow:auto;box-shadow:var(--shadow)}
+  .tab{flex:0 0 auto;appearance:none;border:none;background:transparent;color:var(--muted);font-size:14px;padding:10px 18px;border-radius:10px;cursor:pointer;white-space:nowrap;transition:.15s}
+  .tab:hover{color:var(--text)}
+  .tab.active{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));font-weight:600;box-shadow:0 6px 14px rgba(194,133,90,.3)}
+  .panel{display:none;animation:fade .18s ease}
+  .panel.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;position:relative;box-shadow:var(--shadow)}
+  .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .namewrap{display:flex;align-items:center;gap:8px}
+  .devname{font-size:17px;font-weight:700}
+  .infobtn{border:none;background:#f3e8d8;color:var(--accent);width:22px;height:22px;border-radius:50%;cursor:pointer;font-size:13px;line-height:1;display:grid;place-items:center}
+  .devmeta{font-size:11px;color:var(--muted);margin-top:4px;font-family:ui-monospace,Consolas,monospace}
+  .online{font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:#faf3e7}
+  .online.on{color:#3f7a4f;border-color:rgba(91,158,109,.4);background:rgba(91,158,109,.10)}
+  .online.off{color:#a2463f;border-color:rgba(193,90,82,.4);background:rgba(193,90,82,.10)}
+  .mainrow{display:flex;align-items:center;justify-content:space-between;margin:16px 0 10px}
+  .tempbig{font-size:46px;font-weight:800;line-height:1;color:#3f352c}
+  .tempbig small{font-size:18px;color:var(--muted);font-weight:500}
+  .temp-ctl{display:flex;align-items:center;gap:10px}
+  .tbtn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:#fffaf2;color:var(--text);font-size:20px;cursor:pointer}
+  .tbtn:active{transform:scale(.96)}
+  .power{width:64px;height:64px;border-radius:50%;border:none;cursor:pointer;font-size:24px;color:#fff;background:linear-gradient(135deg,#cbb79c,#a98f6f);box-shadow:0 8px 20px rgba(120,95,60,.22);transition:.2s}
+  .power.on{background:linear-gradient(135deg,#e0a878,#c2855a);box-shadow:0 8px 22px rgba(194,133,90,.4)}
+  .section{margin-top:14px}
+  .label{font-size:12px;color:var(--muted);margin-bottom:8px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#fffaf2;color:var(--muted);font-size:13px;cursor:pointer;user-select:none;transition:.15s}
+  .chip:hover{color:var(--text);border-color:#d8c7ad}
+  .chip.active{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;font-weight:600}
+  .slider{width:100%;accent-color:var(--accent);margin-top:4px}
+  .foot{display:flex;justify-content:space-between;margin-top:14px;font-size:11px;color:var(--muted)}
+  .empty{color:var(--muted);text-align:center;padding:60px 20px;border:1px dashed #d8c7ad;border-radius:var(--radius);background:rgba(255,253,248,.6)}
+  .empty a{color:var(--accent)}
+
+  .cardbox{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+  .cardbox+.cardbox{margin-top:16px}
+  .panel-title{font-size:15px;font-weight:700;margin:0 0 4px}
+  .panel-sub{font-size:12px;color:var(--muted);margin:0 0 14px}
+  .formgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+  .field{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted)}
+  .field input{background:#fffdf8;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:10px 12px;font-size:14px;outline:none}
+  .field input:focus{border-color:var(--accent)}
+  .field.switchrow{flex-direction:row;align-items:center;gap:8px;grid-column:1/-1}
+  .devhead{display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px;gap:10px;flex-wrap:wrap}
+  .devtitle{font-size:14px;font-weight:700}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap}
+  .addbtn{padding:8px 12px;border-radius:9px;border:1px dashed #d3bfa4;background:#fffaf2;color:var(--accent);font-size:13px;cursor:pointer}
+  .addbtn:hover{background:#fdf3e5}
+  .devrows{display:flex;flex-direction:column;gap:10px}
+  .devrow{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fffaf2}
+  .devrow.disabled{opacity:.55}
+  .devrow-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .enlbl{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none}
+  .enlbl input{accent-color:var(--accent)}
+  .devrow-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .delbtn{border:none;background:transparent;color:var(--danger);font-size:12px;cursor:pointer}
+  .probtn{border:none;background:transparent;color:var(--accent);font-size:12px;cursor:pointer}
+  .savebtn{margin-top:16px;padding:10px 18px;border-radius:10px;border:none;cursor:pointer;font-size:14px;color:#fff;font-weight:600;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 6px 16px rgba(194,133,90,.3)}
+  .savebtn.alt{background:linear-gradient(135deg,#8aa789,#6f9270)}
+  .devnote{margin-top:10px;color:var(--muted);font-size:12px;line-height:1.6}
+  .guide{background:#fbf5ea;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px}
+  .guide ol{margin:8px 0 0 18px;padding:0;color:var(--text);font-size:13px;line-height:1.9}
+  .guide code{background:#f1e6d4;padding:1px 6px;border-radius:6px;color:#8a5a34}
+  .linkrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .linkbtn{display:inline-block;padding:8px 12px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;text-decoration:none;font-size:13px;font-weight:600}
+  .linkbtn.ghost{background:#fffaf2;color:var(--accent);border:1px solid #d3bfa4}
+
+  .logbox{max-height:70vh;overflow:auto;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#6b5c4d;white-space:pre-wrap;box-shadow:var(--shadow)}
+
+  .about{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);max-width:760px}
+  .about h2{margin:0 0 4px;font-size:22px}
+  .about .muted{color:var(--muted);font-size:13px}
+  .about .rows{margin-top:16px;display:grid;grid-template-columns:110px 1fr;gap:10px 14px;font-size:14px}
+  .about .rows .k{color:var(--muted)}
+  .about .btns{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap}
+
+  .modal{position:fixed;inset:0;background:rgba(74,63,53,.35);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+  .modal.show{display:flex}
+  .modal-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;max-width:460px;width:100%;box-shadow:0 20px 60px rgba(74,63,53,.3);overflow:hidden}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);font-weight:700}
+  .modal-head button{border:none;background:transparent;font-size:18px;color:var(--muted);cursor:pointer}
+  .modal-body{padding:16px 18px;display:grid;grid-template-columns:86px 1fr;gap:10px 12px;font-size:13px}
+  .modal-body .k{color:var(--muted)}
+  .modal-body .v{color:var(--text);word-break:break-all}
+
+  .toast{position:fixed;right:20px;bottom:20px;background:#4a3f35;color:#fff;padding:10px 14px;border-radius:12px;font-size:13px;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;box-shadow:0 10px 30px rgba(74,63,53,.3)}
+  .toast.show{opacity:1;transform:none}
+  @media (max-width:520px){.tempbig{font-size:40px} .tab{padding:9px 13px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">❄︎</div>
+      <div><h1>奥克斯空调 · 设备桥</h1></div>
+    </div>
+    <div class="status"><span id="bemfaDot" class="dot"></span><span id="bemfaText">巴法云连接中…</span></div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="control" onclick="switchTab('control')">空调控制</button>
+    <button class="tab" data-tab="bemfa" onclick="switchTab('bemfa')">巴法云</button>
+    <button class="tab" data-tab="devices" onclick="switchTab('devices')">空调设备</button>
+    <button class="tab" data-tab="logs" onclick="switchTab('logs')">运行日志</button>
+    <button class="tab" data-tab="about" onclick="switchTab('about')">关于</button>
+  </nav>
+
+  <section id="panel-control" class="panel active">
+    <div id="grid" class="grid"></div>
+    <div id="empty" class="empty" style="display:none">
+      还没有启用的空调，去 <a href="#" onclick="switchTab('devices');return false;">空调设备</a> 添加或启用一台吧。
+    </div>
+  </section>
+
+  <section id="panel-bemfa" class="panel">
+    <div class="cardbox">
+      <div class="guide">
+        <div class="panel-title">巴法云怎么填（3 步）</div>
+        <ol>
+          <li>注册/登录 <b>巴法云</b>，在控制台首页复制 <b>私钥 UID</b>（32 位）。</li>
+          <li>进入 <b>MQTT 设备云 → 添加设备</b>，为每台空调建主题，<b>必须以 <code>005</code> 结尾</b>（如 <code>ac005</code>），昵称可写房间名。</li>
+          <li>米家 App → 我的 → <b>其他平台设备</b> → 添加 → 找到 <b>“巴法”</b> → 输入巴法云账号，设备会自动同步。</li>
+        </ol>
+        <div class="linkrow">
+          <a class="linkbtn" href="https://cloud.bemfa.com/tcp/index.html" target="_blank" rel="noopener">打开巴法云控制台 ↗</a>
+          <a class="linkbtn ghost" href="https://cloud.bemfa.com/tcp/devicemqtt.html" target="_blank" rel="noopener">去建/管理 MQTT 主题 ↗</a>
+          <a class="linkbtn ghost" href="https://cloud.bemfa.com/docs/src/speaker_mi.html" target="_blank" rel="noopener">小爱/米家接入教程 ↗</a>
+        </div>
+      </div>
+      <div class="panel-title">巴法云配置</div>
+      <div class="panel-sub">这里只保存“巴法云”这一部分，和空调配置分开保存，互不影响。</div>
+      <div class="formgrid">
+        <label class="field">巴法云私钥 UID<input id="b_uid" type="password" autocomplete="off" /></label>
+        <label class="field">MQTT 服务器<input id="b_host" type="text" /></label>
+        <label class="field">MQTT 端口<input id="b_port" type="text" /></label>
+        <label class="field switchrow"><input id="b_tls" type="checkbox" /> 使用 TLS 加密（端口通常 9503）</label>
+      </div>
+      <button class="savebtn" onclick="saveBemfa()">保存巴法云设置</button>
+      <div class="devnote">提示：每台空调的“巴法主题”要在巴法云里建同名主题（见上面第 2 步），否则米家同步不到。</div>
+    </div>
+  </section>
+
+  <section id="panel-devices" class="panel">
+    <div class="cardbox">
+      <div class="panel-title">空调设备</div>
+      <div class="panel-sub">这里只保存“空调设备”这一部分，和巴法云配置分开保存，互不影响。</div>
+      <div class="formgrid">
+        <label class="field">状态轮询间隔（秒）<input id="a_poll" type="text" /></label>
+      </div>
+      <div class="devhead">
+        <div class="devtitle">空调列表 <span id="devCount"></span></div>
+        <div class="btnrow">
+          <button class="addbtn" type="button" onclick="scanAcs()">🔍 扫描局域网</button>
+          <button class="addbtn" type="button" onclick="addDeviceRow()">＋ 添加空调</button>
+        </div>
+      </div>
+      <div id="scanResult" class="devnote" style="display:none"></div>
+      <div id="devRows" class="devrows"></div>
+      <pre id="probeOut" class="logbox" style="display:none;margin-top:12px;max-height:240px"></pre>
+      <button class="savebtn alt" onclick="saveDevices()">保存空调设置</button>
+      <div class="devnote">每台可单独「启用/停用」；停用后不启动、不接入米家。每台需单独巴法主题（005 结尾），并先在巴法云建好同名主题。</div>
+    </div>
+  </section>
+
+  <section id="panel-logs" class="panel">
+    <div class="logbox" id="logbox"></div>
+  </section>
+
+  <section id="panel-about" class="panel">
+    <div class="about">
+      <h2 id="ab_name">奥克斯空调 · 设备桥</h2>
+      <div class="muted" id="ab_desc">把奥克斯（Broadlink 模块）空调直接接入米家/小爱，无需 Home Assistant。</div>
+      <div class="rows">
+        <div class="k">作者</div><div id="ab_author">—</div>
+        <div class="k">GitHub</div><div id="ab_url">—</div>
+        <div class="k">版本</div><div id="ab_version">—</div>
+        <div class="k">许可</div><div id="ab_license">MIT</div>
+        <div class="k">说明</div><div>本项目为个人自用开源项目，仅供学习交流，按现状提供，不承担因使用造成的任何损失。</div>
+      </div>
+      <div class="btns">
+        <a id="ab_gh_btn" class="linkbtn" href="#" target="_blank" rel="noopener">打开 GitHub 项目 ↗</a>
+        <a class="linkbtn ghost" id="ab_issue_btn" href="#" target="_blank" rel="noopener">反馈问题 ↗</a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="modal" id="netModal" onclick="if(event.target===this)closeNet()">
+  <div class="modal-card">
+    <div class="modal-head"><span id="netTitle">网络信息</span><button onclick="closeNet()">✕</button></div>
+    <div class="modal-body" id="netBody"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const MODE_NAMES = {1:"自动",2:"制冷",3:"制热",4:"送风",5:"除湿",6:"睡眠",7:"节能"};
+const FAN_NAMES = {0:"自动",1:"1档",2:"2档",3:"3档",4:"4档",5:"5档"};
+let lastState = {devices:[]};
+
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),1800);
+}
+async function call(path,opt){
+  const r = await fetch(path, Object.assign({headers:{'Content-Type':'application/json'}},opt||{}));
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return await r.json();
+}
+function escapeHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===name));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active', p.id==='panel-'+name));
+  try{ localStorage.setItem('auxbemfa_tab', name); }catch(e){}
+  if(name==='logs') refreshLogs();
+  if(name==='bemfa' || name==='devices') loadConfig();
+  if(name==='about') loadAbout();
+}
+
+async function control(mac, body){
+  try{
+    await call('/api/control', {method:'POST', body: JSON.stringify(Object.assign({mac}, body))});
+    setTimeout(refresh, 500);
+  }catch(e){ toast('控制失败: '+e.message); }
+}
+
+function cardHtml(d){
+  const on = d.power === 'on';
+  const temp = d.temp!==null && d.temp!==undefined ? Math.round(d.temp) : '--';
+  const ambient = d.ambient!==null && d.ambient!==undefined ? Number(d.ambient).toFixed(1) : '--';
+  const modeBtns = [1,2,3,4,5,6].map(m =>
+    `<div class="chip ${d.mode===m?'active':''}" onclick="control('${d.mac}',{mode:${m}})">${MODE_NAMES[m]}</div>`).join('');
+  const fanBtns = [0,1,2,3,4,5].map(f =>
+    `<div class="chip ${d.fan===f?'active':''}" onclick="control('${d.mac}',{fan:${f}})">${FAN_NAMES[f]}</div>`).join('');
+  return `
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <div class="namewrap"><span class="devname">${escapeHtml(d.name||d.mac)}</span>
+          <button class="infobtn" title="网络信息" onclick="showNet('${d.mac}')">ⓘ</button></div>
+      </div>
+      <div class="online ${d.online?'on':'off'}">${d.online?'在线':'离线'}</div>
+    </div>
+    <div class="mainrow">
+      <div>
+        <div class="tempbig">${temp}<small>°C</small></div>
+        <div class="devmeta">室温 ${ambient}°C</div>
+      </div>
+      <button class="power ${on?'on':''}" title="${on?'关闭':'打开'}" onclick="control('${d.mac}',{power:'${on?'off':'on'}'})">⏻</button>
+    </div>
+    <div class="section"><div class="label">模式</div><div class="chips">${modeBtns}</div></div>
+    <div class="section">
+      <div class="label">目标温度 <span id="tv-${d.mac}">${temp}</span> °C</div>
+      <div class="temp-ctl">
+        <button class="tbtn" onclick="control('${d.mac}',{temp:${Number(temp)-1}})">−</button>
+        <input class="slider" type="range" min="16" max="32" step="1" value="${Number(temp)||24}"
+          oninput="document.getElementById('tv-${d.mac}').textContent=this.value"
+          onchange="control('${d.mac}',{temp:Number(this.value)})">
+        <button class="tbtn" onclick="control('${d.mac}',{temp:${Number(temp)+1}})">＋</button>
+      </div>
+    </div>
+    <div class="section"><div class="label">风速</div><div class="chips">${fanBtns}</div></div>
+    ${(!d.online && d.error) ? `<div class="devmeta" style="color:var(--danger);margin-top:8px">${escapeHtml(d.error)}</div>` : ''}
+  </div>`;
+}
+
+function render(state){
+  lastState = state;
+  const grid = document.getElementById('grid');
+  const empty = document.getElementById('empty');
+  const dot = document.getElementById('bemfaDot');
+  const txt = document.getElementById('bemfaText');
+  const conn = state.bemfa && state.bemfa.connected;
+  dot.classList.toggle('on', !!conn);
+  txt.textContent = conn ? '巴法云已连接' : '巴法云未连接';
+  const devs = state.devices || [];
+  if(!devs.length){ grid.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  grid.innerHTML = devs.map(cardHtml).join('');
+}
+async function refresh(){ try{ render(await call('/api/state')); }catch(e){} }
+
+function showNet(mac){
+  const d = (lastState.devices||[]).find(x=>x.mac===mac);
+  if(!d){ toast('设备状态未加载'); return; }
+  document.getElementById('netTitle').textContent = (d.name||'空调') + ' · 网络信息';
+  const rows = [
+    ['名称', d.name||'—'], ['IP', d.ip||'—'], ['MAC', d.mac||'—'],
+    ['端口', d.port!=null?d.port:'—'], ['巴法主题', d.topic||'—'],
+    ['在线', d.online?'在线':'离线'],
+    ['最后更新', d.last_ok? new Date(d.last_ok*1000).toLocaleString() : '—'],
+    ['错误', d.error||'无']
+  ];
+  document.getElementById('netBody').innerHTML = rows.map(r=>`<div class="k">${escapeHtml(r[0])}</div><div class="v">${escapeHtml(r[1])}</div>`).join('');
+  document.getElementById('netModal').classList.add('show');
+}
+function closeNet(){ document.getElementById('netModal').classList.remove('show'); }
+
+/* ---------- 设置 ---------- */
+function setVal(id,v){ const el=document.getElementById(id); if(el) el.value=(v===null||v===undefined)?'':v; }
+function getVal(id){ const el=document.getElementById(id); return el?el.value:''; }
+
+function addDeviceRow(d){
+  d = d || {};
+  const row = document.createElement('div');
+  row.className = 'devrow' + (d.enabled === false ? ' disabled' : '');
+  row.innerHTML = `
+    <div class="devrow-head">
+      <label class="enlbl"><input type="checkbox" data-k="enabled" ${d.enabled === false ? '' : 'checked'} onchange="this.closest('.devrow').classList.toggle('disabled', !this.checked)"> 启用</label>
+      <div style="display:flex;gap:12px">
+        <button class="probtn" type="button" onclick="probeRow(this)">探测</button>
+        <button class="delbtn" type="button" onclick="this.closest('.devrow').remove();updateDevCount()">删除</button>
+      </div>
+    </div>
+    <div class="devrow-fields">
+      <label class="field">名称<input data-k="name" type="text" value="${escapeHtml(d.name||'')}"></label>
+      <label class="field">IP<input data-k="ip" type="text" value="${escapeHtml(d.ip||'')}"></label>
+      <label class="field">MAC<input data-k="mac" type="text" value="${escapeHtml(d.mac||'')}"></label>
+      <label class="field">端口<input data-k="port" type="text" value="${escapeHtml(d.port||80)}"></label>
+      <label class="field">巴法主题<input data-k="topic" type="text" value="${escapeHtml(d.topic||'')}"></label>
+    </div>`;
+  document.getElementById('devRows').appendChild(row);
+  updateDevCount();
+}
+function updateDevCount(){ const n=document.querySelectorAll('#devRows .devrow').length; const el=document.getElementById('devCount'); if(el) el.textContent='('+n+' 台)'; }
+function collectDevices(){
+  const rows=[...document.querySelectorAll('#devRows .devrow')];
+  return rows.map(r=>{
+    const g=k=>{const el=r.querySelector('[data-k="'+k+'"]'); return el?el.value.trim():'';};
+    return {name:g('name'), ip:g('ip'), mac:g('mac'), port:Number(g('port'))||80, topic:g('topic'), enabled:!!(r.querySelector('[data-k="enabled"]')||{}).checked};
+  }).filter(d=>d.mac||d.ip);
+}
+let scanDevices = [];
+function sanitizeName(s){ return String(s||'').replace(/[^a-zA-Z0-9_]/g,'').toLowerCase(); }
+async function scanAcs(){
+  const box=document.getElementById('scanResult'); box.style.display='block'; box.textContent='正在扫描局域网（约 4 秒）…';
+  try{
+    const r=await call('/api/scan');
+    if(r.error){ box.textContent='扫描失败: '+r.error; return; }
+    scanDevices=r.devices||[];
+    if(!scanDevices.length){ box.innerHTML='没发现设备。请检查：NAS 与空调是否同一网段/VLAN、路由器是否开了「AP 隔离」、空调是否已连 WiFi。'; return; }
+    box.innerHTML = scanDevices.map((d,i)=>{
+      const isAC=String(d.devtype).toLowerCase()==='0x4e2a';
+      const tag=isAC?'<span style="color:var(--ok)">Broadlink空调</span>':'<span style="color:var(--warn)">类型 '+escapeHtml(d.devtype)+'（可能不支持）</span>';
+      return `<div style="padding:6px 0;border-bottom:1px solid var(--line)">发现 <b>${escapeHtml(d.name||'未命名')}</b> ${escapeHtml(d.ip)} · MAC ${escapeHtml(d.mac)} · ${tag} <button class="addbtn" style="margin-left:6px" onclick="applyScan(${i})">填入列表</button></div>`;
+    }).join('');
+  }catch(e){ box.textContent='扫描失败: '+e.message; }
+}
+function applyScan(i){
+  const d=scanDevices[i]; if(!d) return;
+  const nm=sanitizeName(d.name)||('ac'+String(d.mac).slice(-4));
+  addDeviceRow({name:d.name||nm, ip:d.ip, mac:d.mac, port:80, topic:nm+'005', enabled:true});
+  toast('已填入列表，改好后点「保存空调设置」');
+}
+async function probeRow(btn){
+  const row=btn.closest('.devrow');
+  const g=k=>{const el=row.querySelector('[data-k="'+k+'"]'); return el?el.value.trim():'';};
+  const mac=g('mac'), ip=g('ip'), port=Number(g('port'))||80;
+  const out=document.getElementById('probeOut'); out.style.display='block'; out.textContent='探测中…（最多约 3 秒）';
+  try{ const r=await call('/api/probe',{method:'POST',body:JSON.stringify({mac,ip,port})}); out.textContent=JSON.stringify(r,null,2); if(r.hint) toast(r.hint); }
+  catch(e){ out.textContent='探测失败: '+e.message; }
+}
+async function loadConfig(){
+  try{
+    const c=await call('/api/config'); const b=c.bemfa||{};
+    setVal('b_uid', b.uid||''); setVal('b_host', b.host||'bemfa.com'); setVal('b_port', b.port||9503);
+    document.getElementById('b_tls').checked = !!b.tls;
+    setVal('a_poll', c.poll_interval||10);
+    const rows=document.getElementById('devRows'); rows.innerHTML='';
+    (c.devices||[]).forEach(d=>addDeviceRow(d));
+    if(!(c.devices||[]).length) addDeviceRow();
+    updateDevCount();
+  }catch(e){}
+}
+async function saveBemfa(){
+  const obj={bemfa:{uid:getVal('b_uid').trim(), host:getVal('b_host').trim()||'bemfa.com', port:Number(getVal('b_port'))||9503, tls:document.getElementById('b_tls').checked}};
+  try{ localStorage.setItem('auxbemfa_tab','bemfa'); }catch(e){}
+  try{ await call('/api/bemfa',{method:'POST',body:JSON.stringify(obj)}); toast('巴法云设置已保存，重启中…'); setTimeout(()=>location.reload(),2800); }
+  catch(e){ toast('保存失败: '+e.message); }
+}
+async function saveDevices(){
+  const obj={poll_interval:Number(getVal('a_poll'))||10, devices:collectDevices()};
+  if(!obj.devices.length){ toast('请至少添加一台空调'); return; }
+  try{ localStorage.setItem('auxbemfa_tab','devices'); }catch(e){}
+  try{ await call('/api/devices',{method:'POST',body:JSON.stringify(obj)}); toast('空调设置已保存，重启中…'); setTimeout(()=>location.reload(),2800); }
+  catch(e){ toast('保存失败: '+e.message); }
+}
+
+async function refreshLogs(){
+  try{ const s=await call('/api/logs'); const box=document.getElementById('logbox'); box.textContent=(s.lines||[]).join('\n'); box.scrollTop=box.scrollHeight; }catch(e){}
+}
+async function loadAbout(){
+  try{
+    const a=await call('/api/about');
+    document.getElementById('ab_name').textContent = a.name || '奥克斯空调 · 设备桥';
+    document.getElementById('ab_desc').textContent = a.desc || '';
+    document.getElementById('ab_author').textContent = a.author || '—';
+    document.getElementById('ab_version').textContent = a.version || '—';
+    document.getElementById('ab_license').textContent = a.license || 'MIT';
+    const url = a.url || '';
+    document.getElementById('ab_url').textContent = url || '—';
+    const gh=document.getElementById('ab_gh_btn'), iss=document.getElementById('ab_issue_btn');
+    if(url){ gh.href=url; iss.href=url.replace(/\/$/,'')+'/issues'; }
+    else { gh.style.display='none'; iss.style.display='none'; }
+  }catch(e){}
+}
+
+(function initTab(){
+  let name='control';
+  try{ name=localStorage.getItem('auxbemfa_tab')||'control'; }catch(e){}
+  if(!document.getElementById('panel-'+name)) name='control';
+  switchTab(name);
+})();
+refresh(); setInterval(refresh,3000);
+setInterval(refreshLogs,4000);
+loadConfig(); loadAbout(); refreshLogs();
+</script>
+</body>
+</html>

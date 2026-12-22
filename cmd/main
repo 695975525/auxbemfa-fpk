@@ -1,0 +1,39 @@
+#!/bin/bash
+export PATH=/var/apps/python312/target/bin:$PATH
+APPDEST="${TRIM_APPDEST:-$(cd "$(dirname "$0")/.." && pwd)}"
+PKGETC="${TRIM_PKGETC:-$APPDEST/etc}"
+PKGVAR="${TRIM_PKGVAR:-$APPDEST/var}"
+PORT="${TRIM_SERVICE_PORT:-18087}"
+PIDFILE="$PKGVAR/app.pid"
+LOG="$PKGVAR/app.log"
+mkdir -p "$PKGVAR"
+
+case "$1" in
+  start)
+    if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then exit 0; fi
+    nohup "$PKGVAR/venv/bin/python" "$APPDEST/server/main.py" --config "$PKGETC/config.json" --port "$PORT" >>"$LOG" 2>&1 &
+    echo $! > "$PIDFILE"
+    sleep 1
+    if kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+      exit 0
+    fi
+    echo "启动失败，请查看日志: $LOG" >&2
+    if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then echo "启动失败，请查看日志: $LOG" > "$TRIM_TEMP_LOGFILE"; fi
+    exit 1
+    ;;
+  stop)
+    if [ -f "$PIDFILE" ]; then
+      kill "$(cat "$PIDFILE")" 2>/dev/null || true
+      rm -f "$PIDFILE"
+    fi
+    pkill -f "server/main.py" 2>/dev/null || true
+    exit 0
+    ;;
+  status)
+    if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then exit 0; fi
+    exit 3
+    ;;
+  *)
+    exit 1
+    ;;
+esac

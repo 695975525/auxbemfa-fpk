@@ -1,0 +1,24 @@
+#!/bin/bash
+APPDEST="${TRIM_APPDEST:-$(cd "$(dirname "$0")/.." && pwd)}"
+PKGETC="${TRIM_PKGETC:-$APPDEST/etc}"
+PKGVAR="${TRIM_PKGVAR:-$APPDEST/var}"
+export PATH=/var/apps/python312/target/bin:$PATH
+mkdir -p "$PKGETC" "$PKGVAR"
+
+fail() {
+  echo "$1" >&2
+  if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then echo "$1" > "$TRIM_TEMP_LOGFILE"; fi
+  exit 1
+}
+
+command -v python3 >/dev/null 2>&1 || fail "未找到 python312 运行时，请确认应用依赖已安装"
+if [ ! -x "$PKGVAR/venv/bin/python" ]; then
+  python3 -m venv "$PKGVAR/venv" || fail "创建 Python 虚拟环境失败"
+fi
+"$PKGVAR/venv/bin/pip" install --no-cache-dir --upgrade pip >/dev/null 2>&1 || true
+"$PKGVAR/venv/bin/pip" install --no-cache-dir -r "$APPDEST/server/requirements.txt" || fail "安装 Python 依赖失败（需要能访问 PyPI）"
+python3 "$APPDEST/server/init_config.py" || fail "生成配置失败"
+if [ -n "${TRIM_UID:-}" ]; then
+  chown -R "$TRIM_UID:${TRIM_GID:-$TRIM_UID}" "$PKGVAR" "$PKGETC" 2>/dev/null || true
+fi
+exit 0

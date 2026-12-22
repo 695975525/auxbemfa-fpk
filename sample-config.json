@@ -1,0 +1,12 @@
+{
+  "bemfa": {
+    "uid": "请填写巴法云私钥",
+    "host": "bemfa.com",
+    "port": 9503,
+    "tls": true
+  },
+  "poll_interval": 10,
+  "devices": [
+    { "name": "客厅空调", "ip": "192.168.1.50", "mac": "aabbccddeeff", "port": 80, "topic": "ac005" }
+  ]
+}
