@@ -614,9 +614,10 @@ def about_json():
 def schedule_restart(delay=0.8):
     def _do():
         try:
-            os.execv(sys.executable, [sys.executable] + sys.argv[1:])
-        except Exception:
-            pass
+            log.info("正在重启服务以应用新配置")
+            os.execv(sys.executable, [sys.executable] + sys.argv)
+        except Exception as e:  # noqa: BLE001
+            log.warning("重启服务失败: %s", e)
 
     threading.Timer(delay, _do).start()
 
