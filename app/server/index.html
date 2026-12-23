@@ -38,6 +38,7 @@
 
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;position:relative;box-shadow:var(--shadow);min-width:0}
+  .card.power-on{background:linear-gradient(180deg,#ffffff 0%,#f4faf6 100%);border-color:rgba(91,158,109,.42);box-shadow:0 10px 30px rgba(91,158,109,.15)}
   .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
   .namewrap{display:flex;align-items:center;gap:8px}
   .devname{font-size:17px;font-weight:700}
@@ -52,9 +53,10 @@
   .temp-ctl{display:flex;align-items:center;gap:10px}
   .tbtn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:#fffaf2;color:var(--text);font-size:20px;cursor:pointer}
   .tbtn:active{transform:scale(.96)}
-  .power{width:64px;height:64px;border-radius:50%;border:none;cursor:pointer;color:#fff;background:linear-gradient(135deg,#cbb79c,#a98f6f);box-shadow:0 8px 20px rgba(120,95,60,.22);transition:.2s;display:grid;place-items:center}
+  .power{width:64px;height:64px;border-radius:50%;border:1px solid #e2dacd;cursor:pointer;color:#8d7f70;background:linear-gradient(135deg,#ece6dc,#d4cbbd);box-shadow:0 8px 20px rgba(120,95,60,.14);transition:.2s;display:grid;place-items:center}
   .power svg{display:block}
-  .power.on{background:linear-gradient(135deg,#e0a878,#c2855a);box-shadow:0 8px 22px rgba(194,133,90,.4)}
+  .power:hover{filter:brightness(1.03)}
+  .power.on{color:#fff;background:linear-gradient(135deg,#62b981,#2f8f5f);border-color:transparent;box-shadow:0 8px 22px rgba(47,143,95,.4)}
   .section{margin-top:14px}
   .label{font-size:12px;color:var(--muted);margin-bottom:8px}
   .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -130,6 +132,101 @@
     .about h2{font-size:19px}
     .about .rows{grid-template-columns:72px minmax(0,1fr);font-size:13px;gap:8px 10px}
   }
+
+  /* 定时 */
+  .schedule-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .schedule-head > div{min-width:0}
+  .schedule-head .savebtn{margin-top:0}
+  .schedule-head .linkbtn,.modal-foot .linkbtn{font-family:inherit;cursor:pointer}
+  .summary-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--muted)}
+  .summary-line b{color:var(--text)}
+  .summary-line .ok{color:var(--ok)}
+  .summary-line .off{color:var(--muted)}
+  .task-list{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+  .task{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow);transition:.15s}
+  .task:hover{border-color:#dccab1}
+  .task.disabled{background:#fbf8f2}
+  .task.disabled .task-name{color:var(--muted)}
+  .task-info{min-width:0}
+  .task-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .task-name{font-size:15px;font-weight:700;color:var(--text);overflow-wrap:anywhere}
+  .task-device{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+  .badge{display:inline-flex;align-items:center;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid transparent;line-height:1.6;white-space:nowrap}
+  .badge.on{color:#3f7a4f;background:rgba(91,158,109,.12);border-color:rgba(91,158,109,.35)}
+  .badge.off{color:#a2463f;background:rgba(193,90,82,.10);border-color:rgba(193,90,82,.35)}
+  .task-sub{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5;overflow-wrap:anywhere}
+  .task-time{text-align:right;min-width:96px}
+  .task-time .time{font-size:24px;font-weight:800;line-height:1;color:#3f352c;letter-spacing:.5px}
+  .task-time .next{font-size:11px;color:var(--muted);margin-top:6px;white-space:nowrap}
+  .task-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .rowbtn{border:1px solid var(--line);background:#fffaf2;color:var(--muted);font-size:12px;border-radius:9px;padding:7px 10px;cursor:pointer;white-space:nowrap;font-family:inherit}
+  .rowbtn:hover{color:var(--text);border-color:#d8c7ad}
+  .rowbtn.danger{color:var(--danger)}
+  .rowbtn.danger:hover{border-color:rgba(193,90,82,.4);background:rgba(193,90,82,.06)}
+  .switch{position:relative;display:inline-block;width:42px;height:24px;flex:none;vertical-align:middle}
+  .switch input{opacity:0;width:0;height:0;position:absolute}
+  .switch .track{position:absolute;inset:0;border-radius:999px;background:#d9cdbd;transition:.2s;cursor:pointer}
+  .switch .track:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+  .switch input:checked + .track{background:linear-gradient(135deg,var(--accent),var(--accent2))}
+  .switch input:checked + .track:before{transform:translateX(18px)}
+  .empty-tasks{padding:34px 20px;text-align:center;color:var(--muted);border:1px dashed #d8c7ad;border-radius:14px;background:rgba(255,253,248,.6);font-size:13px}
+  .exec-log{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .exec-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--text);background:#fffaf2;border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+  .exec-time{color:var(--muted);min-width:78px;font-family:ui-monospace,Consolas,monospace}
+  .exec-badge{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;white-space:nowrap}
+  .exec-badge.ok{color:#3f7a4f;background:rgba(91,158,109,.12)}
+  .exec-badge.fail{color:#a2463f;background:rgba(193,90,82,.12)}
+  .exec-text{min-width:0;overflow-wrap:anywhere}
+  .exec-empty{color:var(--muted);font-size:12px;padding:8px 0}
+  .modal-card.wide{max-width:640px}
+  .modal-body.form{display:block;padding:18px;max-height:calc(100vh - 140px);overflow:auto}
+  .formrow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+  .segmented{display:inline-flex;background:#f6f1e7;border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px;width:fit-content;max-width:100%}
+  .segmented button{appearance:none;border:none;background:transparent;color:var(--muted);font-size:13px;padding:7px 14px;border-radius:8px;cursor:pointer;white-space:nowrap;font-family:inherit}
+  .segmented button.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:600}
+  .autooff-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;font-size:13px;color:var(--text)}
+  .checkline{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);cursor:pointer;user-select:none}
+  .checkline input{accent-color:var(--accent)}
+  .minutes{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text)}
+  .minutes input{width:84px;background:#fffdf8;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:9px 10px;font-size:14px;outline:none}
+  .minutes input:disabled{opacity:.5;background:#f6f1e7}
+  .mode-box{margin-top:10px;background:#fbf5ea;border:1px solid var(--line);border-radius:12px;padding:12px}
+  .mode-box .hint{font-size:11px;color:var(--muted);line-height:1.5}
+  .weekday-chips{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .daychip{height:38px;border-radius:9px;border:1px solid var(--line);background:#fffdf8;color:var(--muted);font-size:13px;cursor:pointer;transition:.12s;font-family:inherit;padding:0}
+  .daychip:hover{border-color:#d8c7ad;color:var(--text)}
+  .daychip.sel{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#fff;font-weight:700}
+  .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .quickbtns{display:flex;gap:6px;flex-wrap:wrap}
+  .quickbtn{border:1px solid #dccab1;background:#fffdf8;color:var(--accent);font-size:12px;border-radius:8px;padding:5px 9px;cursor:pointer;white-space:nowrap;font-family:inherit}
+  .quickbtn:hover{background:#fdf3e5}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .cal-day{height:36px;border-radius:9px;border:1px solid var(--line);background:#fffdf8;color:var(--muted);font-size:13px;cursor:pointer;transition:.12s;font-family:inherit}
+  .cal-day:hover{border-color:#d8c7ad;color:var(--text)}
+  .cal-day.sel{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#fff;font-weight:700}
+  .device-picks{display:flex;flex-wrap:wrap;gap:8px}
+  .devpick{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fffdf8;color:var(--text);border-radius:10px;padding:8px 10px;font-size:13px;cursor:pointer;font-family:inherit}
+  .devpick:hover{border-color:#d8c7ad}
+  .devpick.sel{border-color:var(--accent);background:#fdf0e1;box-shadow:inset 0 0 0 1px var(--accent)}
+  .devpick .state{font-size:11px;color:var(--muted)}
+  .devpick.sel .state{color:var(--accent)}
+  .devpick.offline .state{color:var(--danger)}
+  .cal-count{font-size:11px;color:var(--muted);margin-top:8px}
+  .modal-foot{display:flex;align-items:center;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .modal-foot .savebtn{margin-top:0}
+  .field .hint{font-size:11px;color:var(--muted);line-height:1.5}
+  .secret-wrap{display:flex;align-items:center;gap:8px}
+  .secret-wrap .secret-input{flex:1;width:auto;min-width:0;-webkit-text-security:disc;text-security:disc}
+  .secret-wrap .secret-input.show{-webkit-text-security:none;text-security:none}
+  .secret-toggle{border:1px solid var(--line);background:#fffaf2;color:var(--accent);font-size:12px;border-radius:9px;padding:9px 10px;cursor:pointer;white-space:nowrap;font-family:inherit}
+  .secret-toggle:hover{background:#fdf3e5}
+  @media (max-width:640px){
+    .task{grid-template-columns:auto minmax(0,1fr);gap:12px;padding:14px}
+    .task-time{grid-column:2;text-align:left;min-width:0}
+    .task-time .next{white-space:normal}
+    .task-actions{grid-column:2;justify-content:flex-start}
+    .formrow{grid-template-columns:1fr}
+  }
 </style>
 </head>
 <body>
@@ -146,6 +243,7 @@
     <button class="tab active" data-tab="control" onclick="switchTab('control')">空调控制</button>
     <button class="tab" data-tab="bemfa" onclick="switchTab('bemfa')">巴法云</button>
     <button class="tab" data-tab="devices" onclick="switchTab('devices')">空调设备</button>
+    <button class="tab" data-tab="schedule" onclick="switchTab('schedule')">定时</button>
     <button class="tab" data-tab="logs" onclick="switchTab('logs')">运行日志</button>
     <button class="tab" data-tab="about" onclick="switchTab('about')">关于</button>
   </nav>
@@ -175,7 +273,12 @@
       <div class="panel-title">巴法云配置</div>
       <div class="panel-sub">这里只保存“巴法云”这一部分，和空调配置分开保存，互不影响。</div>
       <div class="formgrid">
-        <label class="field">巴法云私钥 UID<input id="b_uid" type="password" autocomplete="off" /></label>
+        <label class="field">巴法云私钥 UID
+          <div class="secret-wrap">
+            <input id="b_uid" class="secret-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" />
+            <button id="uidToggle" class="secret-toggle" type="button" onclick="toggleUidVisible()">显示</button>
+          </div>
+        </label>
         <label class="field">MQTT 服务器<input id="b_host" type="text" /></label>
         <label class="field">MQTT 端口<input id="b_port" type="text" /></label>
         <label class="field switchrow"><input id="b_tls" type="checkbox" /> 使用 TLS 加密（端口通常 9503）</label>
@@ -204,6 +307,30 @@
       <pre id="probeOut" class="logbox" style="display:none;margin-top:12px;max-height:240px"></pre>
       <button class="savebtn alt" onclick="saveDevices()">保存空调设置</button>
       <div class="devnote">每台可单独「启用/停用」；停用后不启动、不接入米家。每台需单独巴法主题（005 结尾），并先在巴法云建好同名主题。</div>
+    </div>
+  </section>
+
+  <section id="panel-schedule" class="panel">
+    <div class="cardbox">
+      <div class="schedule-head">
+        <div>
+          <div class="panel-title">定时任务</div>
+          <div class="panel-sub">到点自动开机或关机；定时开机可以设置多久后自动关机。</div>
+        </div>
+        <button class="savebtn" type="button" onclick="openScheduleEditor()">＋ 新建定时</button>
+      </div>
+      <div class="summary-line" id="sched_task_summary"></div>
+    </div>
+    <div id="sched_task_list" class="task-list"></div>
+    <div class="cardbox" style="margin-top:16px">
+      <div class="schedule-head">
+        <div>
+          <div class="panel-title">最近执行记录</div>
+          <div class="panel-sub">成功和失败都会写进「运行日志」。</div>
+        </div>
+        <button class="linkbtn ghost" type="button" onclick="switchTab('logs')">查看运行日志</button>
+      </div>
+      <div id="sched_runs" class="exec-log"></div>
     </div>
   </section>
 
@@ -237,12 +364,111 @@
     <div class="modal-body" id="netBody"></div>
   </div>
 </div>
+<div class="modal" id="schedModal" onclick="if(event.target===this)closeScheduleEditor()">
+  <div class="modal-card wide">
+    <div class="modal-head"><span id="sched_title">新建定时</span><button type="button" onclick="closeScheduleEditor()">✕</button></div>
+    <div class="modal-body form">
+      <label class="field" style="margin-bottom:14px">任务名称（可选）
+        <input id="sched_name" type="text" placeholder="例如：早六点开机" autocomplete="off" />
+      </label>
+      <div class="formrow">
+        <div class="field">动作
+          <div class="segmented" id="sched_action">
+            <button type="button" data-v="on" onclick="setScheduleAction('on')">开机</button>
+            <button type="button" data-v="off" onclick="setScheduleAction('off')">关机</button>
+          </div>
+        </div>
+        <label class="field">时间
+          <input id="sched_time" type="time" value="06:00" />
+        </label>
+      </div>
+      <div id="sched_on_settings" class="mode-box" style="margin-top:0;margin-bottom:14px">
+        <div class="hint" id="sched_settings_hint" style="display:none;margin-bottom:8px">原任务未指定开机设置，保存后按这里的选择执行。</div>
+        <div class="formrow" style="margin-bottom:14px">
+          <div class="field">模式
+            <div class="chips" id="sched_ac_mode"></div>
+          </div>
+          <label class="field">目标温度（°C）
+            <input id="sched_temp" type="number" min="16" max="32" step="1" value="26" />
+          </label>
+        </div>
+        <div class="field">风速
+          <div class="chips" id="sched_fan"></div>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:14px">关联空调（可多选）
+        <div class="cal-head">
+          <span class="hint">任务独立，可同时关联多台空调</span>
+          <div class="quickbtns">
+            <button class="quickbtn" type="button" onclick="selectScheduleDevices(true)">全选</button>
+            <button class="quickbtn" type="button" onclick="selectScheduleDevices(false)">清空</button>
+          </div>
+        </div>
+        <div class="device-picks" id="sched_device_picks"></div>
+        <div class="cal-count" id="sched_device_count">已选 1 台</div>
+      </div>
+      <div class="autooff-row" id="sched_autooff_row">
+        <label class="checkline"><input id="sched_autooff" type="checkbox" onchange="syncScheduleAutoOff()" /> 开机后延时关机</label>
+        <div class="minutes">
+          <input id="sched_autooff_min" type="number" min="1" max="1440" value="40" />
+          <span>分钟后自动关机</span>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:0">重复日期
+        <div class="segmented" id="sched_mode">
+          <button type="button" data-v="weekday" onclick="setScheduleMode('weekday')">按周几</button>
+          <button type="button" data-v="calendar" onclick="setScheduleMode('calendar')">日历日</button>
+        </div>
+      </div>
+      <div id="sched_weekday_box" class="mode-box">
+        <div class="cal-head">
+          <span class="hint">选择每周执行的星期</span>
+          <div class="quickbtns">
+            <button class="quickbtn" type="button" onclick="selectScheduleWeekdays('all')">全选</button>
+            <button class="quickbtn" type="button" onclick="selectScheduleWeekdays('none')">清空</button>
+          </div>
+        </div>
+        <div class="weekday-chips" id="sched_weekday_chips"></div>
+        <div class="cal-count" id="sched_weekday_count">已选 5 天</div>
+      </div>
+      <div id="sched_calendar_box" class="mode-box" style="display:none">
+        <div class="cal-head">
+          <span class="hint">每月按所选日期重复</span>
+          <div class="quickbtns">
+            <button class="quickbtn" type="button" onclick="selectScheduleDays('odd')">选单日</button>
+            <button class="quickbtn" type="button" onclick="selectScheduleDays('even')">选双日</button>
+            <button class="quickbtn" type="button" onclick="selectScheduleDays('all')">全选</button>
+            <button class="quickbtn" type="button" onclick="selectScheduleDays('none')">清空</button>
+          </div>
+        </div>
+        <div class="cal-grid" id="sched_cal_grid"></div>
+        <div class="cal-count" id="sched_cal_count">已选 0 天</div>
+        <div class="hint">按月重复；当月没有的日期（如 2 月 31 日）自动跳过。</div>
+      </div>
+      <div class="modal-foot">
+        <button class="savebtn" type="button" onclick="saveScheduleTask()">保存任务</button>
+        <button class="linkbtn ghost" type="button" onclick="closeScheduleEditor()">取消</button>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
 const MODE_NAMES = {1:"自动",2:"制冷",3:"制热",4:"送风",5:"除湿",6:"睡眠",7:"节能"};
 const FAN_NAMES = {0:"自动",1:"1档",2:"2档",3:"3档",4:"4档",5:"5档"};
 let lastState = {devices:[]};
+let configData = {devices:[], schedules:[]};
+let schedulePending = 0;
+let editingScheduleId = null;
+let scheduleFormAction = 'on';
+let scheduleFormMode = 'weekday';
+let scheduleFormAcMode = 1;
+let scheduleFormFan = 0;
+let selectedScheduleDays = new Set();
+let selectedScheduleWeekdays = new Set([1,2,3,4,5]);
+let selectedScheduleMacs = new Set();
+const SCHEDULE_WEEKDAY_NAMES = {1:'周一',2:'周二',3:'周三',4:'周四',5:'周五',6:'周六',7:'周日'};
 
 function toast(msg){
   const t=document.getElementById('toast');
@@ -261,7 +487,7 @@ function switchTab(name){
   document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active', p.id==='panel-'+name));
   try{ localStorage.setItem('auxbemfa_tab', name); }catch(e){}
   if(name==='logs') refreshLogs();
-  if(name==='bemfa' || name==='devices') loadConfig();
+  if(name==='bemfa' || name==='devices' || name==='schedule') loadConfig();
   if(name==='about') loadAbout();
 }
 
@@ -281,7 +507,7 @@ function cardHtml(d){
   const fanBtns = [0,1,2,3,4,5].map(f =>
     `<div class="chip ${d.fan===f?'active':''}" onclick="control('${d.mac}',{fan:${f}})">${FAN_NAMES[f]}</div>`).join('');
   return `
-  <div class="card">
+  <div class="card ${on?'power-on':'power-off'}">
     <div class="card-head">
       <div>
         <div class="namewrap"><span class="devname">${escapeHtml(d.name||d.mac)}</span>
@@ -314,6 +540,8 @@ function cardHtml(d){
 
 function render(state){
   lastState = state;
+  renderScheduleRuns(state.schedule_runs || []);
+  if(!schedulePending) renderSchedules();
   const grid = document.getElementById('grid');
   const empty = document.getElementById('empty');
   const dot = document.getElementById('bemfaDot');
@@ -347,6 +575,13 @@ function closeNet(){ document.getElementById('netModal').classList.remove('show'
 /* ---------- 设置 ---------- */
 function setVal(id,v){ const el=document.getElementById(id); if(el) el.value=(v===null||v===undefined)?'':v; }
 function getVal(id){ const el=document.getElementById(id); return el?el.value:''; }
+function toggleUidVisible(){
+  const input=document.getElementById('b_uid');
+  const btn=document.getElementById('uidToggle');
+  if(!input) return;
+  const show=input.classList.toggle('show');
+  if(btn) btn.textContent=show?'隐藏':'显示';
+}
 
 function addDeviceRow(d){
   d = d || {};
@@ -411,6 +646,8 @@ async function probeRow(btn){
 async function loadConfig(){
   try{
     const c=await call('/api/config'); const b=c.bemfa||{};
+    configData = c;
+    renderSchedules();
     setVal('b_uid', b.uid||''); setVal('b_host', b.host||'bemfa.com'); setVal('b_port', b.port||9503);
     document.getElementById('b_tls').checked = !!b.tls;
     setVal('a_poll', c.poll_interval||10);
@@ -461,6 +698,365 @@ async function resetConfig(){
     setTimeout(()=>location.reload(), 2800);
   }catch(e){ toast('清除失败: '+e.message); }
 }
+
+/* ---------- 定时 ---------- */
+function scheduleSameDay(a,b){
+  return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate();
+}
+function scheduleDayLabel(d){
+  const now=new Date();
+  if(scheduleSameDay(d,now)) return '今天';
+  const y=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1);
+  if(scheduleSameDay(d,y)) return '昨天';
+  const t=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+  if(scheduleSameDay(d,t)) return '明天';
+  return (d.getMonth()+1)+'月'+d.getDate()+'日';
+}
+function scheduleHm(d){
+  return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
+}
+function nextScheduleRun(t){
+  if(!t || !t.enabled) return null;
+  const bits=String(t.time||'00:00').split(':').map(Number);
+  if(bits.length<2 || isNaN(bits[0]) || isNaN(bits[1])) return null;
+  const now=new Date();
+  const d=new Date(now.getFullYear(),now.getMonth(),now.getDate(),bits[0],bits[1],0,0);
+  for(let i=0;i<400;i++){
+    if(i>0) d.setDate(d.getDate()+1);
+    let ok;
+    if(t.mode==='weekday'){
+      const wd=d.getDay();
+      const iso=(wd===0)?7:wd;
+      ok = Array.isArray(t.weekdays) && t.weekdays.indexOf(iso)>=0;
+    } else {
+      ok = Array.isArray(t.days) && t.days.indexOf(d.getDate())>=0;
+    }
+    if(ok && d.getTime()>now.getTime()) return d;
+  }
+  return null;
+}
+function repeatScheduleText(t){
+  if(t.mode==='weekday'){
+    const ws=Array.from(new Set(t.weekdays||[])).sort((a,b)=>a-b);
+    if(!ws.length) return '未选择星期';
+    if(ws.length===7) return '每周 · 每天';
+    if(ws.length===5 && ws[0]===1 && ws.every((d,i)=>d===i+1)) return '每周 · 周一至周五';
+    return '每周 · '+ws.map(d=>SCHEDULE_WEEKDAY_NAMES[d]||d).join('、');
+  }
+  const days=Array.from(new Set(t.days||[])).sort((a,b)=>a-b);
+  if(!days.length) return '未选择日期';
+  if(days.length===31) return '日历日 · 每天';
+  if(days.length===16 && days.every((d,i)=>d===i*2+1)) return '日历日 · 单日';
+  if(days.length===15 && days.every((d,i)=>d===i*2+2)) return '日历日 · 双日';
+  if(days.length>8) return '日历日 · 每月 '+days.slice(0,6).join('、')+' 等 '+days.length+' 天';
+  return '日历日 · 每月 '+days.join('、')+' 日';
+}
+function scheduleDeviceStatus(d){
+  if(d.enabled === false) return {text:'已停用', cls:'offline'};
+  const s=(lastState.devices||[]).find(x=>x.mac===d.mac);
+  if(!s) return {text:'离线', cls:'offline'};
+  return s.online ? {text:'在线', cls:''} : {text:'离线', cls:'offline'};
+}
+function scheduleDeviceLabel(mac){
+  const d=(configData.devices||[]).find(x=>x.mac===mac);
+  if(!d) return '已删除设备';
+  const st=scheduleDeviceStatus(d);
+  return (d.name||mac)+(st.text==='在线'?'':'（'+st.text+'）');
+}
+function scheduleAcSettingsText(t){
+  if(!scheduleTaskHasAcSettings(t)) return '沿用当前设置';
+  const mode=MODE_NAMES[Number(t.ac_mode||1)]||MODE_NAMES[1];
+  const temp=(t.temp!==undefined && t.temp!==null)?t.temp:26;
+  const fan=FAN_NAMES[Number(t.fan||0)]||FAN_NAMES[0];
+  return mode+' '+temp+'°C '+fan;
+}
+function scheduleTaskHasAcSettings(t){
+  return !((t.ac_mode===undefined || t.ac_mode===null) && (t.temp===undefined || t.temp===null) && (t.fan===undefined || t.fan===null));
+}
+function scheduleTaskHtml(t){
+  const macs=Array.isArray(t.macs)?t.macs:[];
+  const names=macs.map(scheduleDeviceLabel);
+  const devText=names.length ? names.slice(0,4).join('、')+(names.length>4?' 等 '+names.length+' 台':'') : '未关联空调';
+  const on=t.action==='on';
+  const nr=t.enabled ? nextScheduleRun(t) : null;
+  const auto=(on && t.auto_off_minutes) ? '开机后 '+t.auto_off_minutes+' 分钟自动关机' : '';
+  const acText=on ? scheduleAcSettingsText(t) : '';
+  const subParts=[repeatScheduleText(t)];
+  if(acText) subParts.push(acText);
+  if(auto) subParts.push(auto);
+  const subText=subParts.join(' · ');
+  const nextText=t.enabled ? (nr ? '下次 '+scheduleDayLabel(nr)+' '+scheduleHm(nr) : '没有可执行的日期') : '已禁用';
+  return '<div class="task '+(t.enabled?'':'disabled')+'">'
+    +'<label class="switch" title="'+(t.enabled?'点击禁用':'点击启用')+'"><input type="checkbox" '+(t.enabled?'checked':'')+' onchange="toggleSchedule('+t.id+')"><span class="track"></span></label>'
+    +'<div class="task-info">'
+      +'<div class="task-title"><span class="task-name">'+escapeHtml(t.name||'未命名任务')+'</span>'
+      +'<span class="badge '+(on?'on':'off')+'">'+(on?'开机':'关机')+'</span>'
+      +'<span class="task-device">'+escapeHtml(devText)+'</span></div>'
+      +'<div class="task-sub">'+escapeHtml(subText)+'</div>'
+    +'</div>'
+    +'<div class="task-time"><div class="time">'+escapeHtml(t.time)+'</div><div class="next">'+escapeHtml(nextText)+'</div></div>'
+    +'<div class="task-actions">'
+      +'<button class="rowbtn" type="button" onclick="openScheduleEditor('+t.id+')">编辑</button>'
+      +'<button class="rowbtn danger" type="button" onclick="removeSchedule('+t.id+')">删除</button>'
+    +'</div>'
+  +'</div>';
+}
+function renderSchedules(){
+  const list=document.getElementById('sched_task_list');
+  if(!list) return;
+  const schedules=configData.schedules||[];
+  const enabled=schedules.filter(t=>t.enabled).length;
+  const disabled=schedules.length-enabled;
+  const summary=document.getElementById('sched_task_summary');
+  if(summary){
+    summary.innerHTML='共 <b>'+schedules.length+'</b> 个任务'
+      +(enabled?' · <span class="ok">'+enabled+' 个启用</span>':'')
+      +(disabled?' · <span class="off">'+disabled+' 个禁用</span>':'');
+  }
+  if(!schedules.length){
+    list.innerHTML='<div class="empty-tasks">还没有定时任务，点右上角「＋ 新建定时」添加。</div>';
+    return;
+  }
+  list.innerHTML=schedules.map(scheduleTaskHtml).join('');
+}
+function renderScheduleRuns(runs){
+  const box=document.getElementById('sched_runs');
+  if(!box) return;
+  if(!runs || !runs.length){
+    box.innerHTML='<div class="exec-empty">暂无执行记录</div>';
+    return;
+  }
+  box.innerHTML=runs.slice(0,8).map(r=>{
+    const d=new Date(Number(r.ts)*1000);
+    const when=scheduleDayLabel(d)+' '+scheduleHm(d);
+    return '<div class="exec-row"><span class="exec-time">'+escapeHtml(when)+'</span>'
+      +'<span class="exec-badge '+(r.ok?'ok':'fail')+'">'+(r.ok?'成功':'失败')+'</span>'
+      +'<span class="exec-text">'+escapeHtml(r.text||'')+'</span></div>';
+  }).join('');
+}
+async function persistSchedules(next, successMsg){
+  schedulePending++;
+  try{
+    const r=await call('/api/schedules', {method:'POST', body: JSON.stringify({schedules: next})});
+    configData.schedules = Array.isArray(r.schedules) ? r.schedules : [];
+    renderSchedules();
+    toast(successMsg);
+    return true;
+  }catch(e){
+    toast('保存失败: '+e.message);
+    renderSchedules();
+    return false;
+  }finally{
+    schedulePending--;
+  }
+}
+async function toggleSchedule(id){
+  if(schedulePending){ toast('正在保存…'); return; }
+  const cur=configData.schedules||[];
+  const t=cur.find(x=>x.id===id);
+  if(!t) return;
+  const next=cur.map(x=>x.id===id ? Object.assign({}, x, {enabled:!x.enabled}) : x);
+  await persistSchedules(next, t.enabled ? '已禁用' : '已启用');
+}
+async function removeSchedule(id){
+  if(schedulePending){ toast('正在保存…'); return; }
+  const cur=configData.schedules||[];
+  const t=cur.find(x=>x.id===id);
+  if(!t) return;
+  if(!confirm('确定删除定时任务「'+(t.name||'未命名任务')+'」？')) return;
+  await persistSchedules(cur.filter(x=>x.id!==id), '已删除');
+}
+function openScheduleEditor(id){
+  const schedules=configData.schedules||[];
+  const isEdit=(id!==undefined && id!==null);
+  const task=isEdit ? schedules.find(t=>t.id===id) : null;
+  if(isEdit && !task){ toast('定时任务已不存在，请刷新'); return; }
+  const devs=configData.devices||[];
+  if(!task && !devs.length){ toast('请先在「空调设备」添加空调'); return; }
+  editingScheduleId=task ? task.id : null;
+  document.getElementById('sched_title').textContent=task ? '编辑定时' : '新建定时';
+  const settingsHint=document.getElementById('sched_settings_hint');
+  if(settingsHint) settingsHint.style.display=(task && task.action==='on' && !scheduleTaskHasAcSettings(task))?'':'none';
+  setVal('sched_name', task ? task.name : '');
+  setVal('sched_time', task ? task.time : '06:00');
+  scheduleFormAction=task ? task.action : 'on';
+  scheduleFormMode=task ? task.mode : 'weekday';
+  const acMode=task ? Number(task.ac_mode||1) : 1;
+  scheduleFormAcMode=(acMode>=1 && acMode<=6) ? acMode : 1;
+  const fan=task ? Number(task.fan||0) : 0;
+  scheduleFormFan=(fan>=0 && fan<=5) ? fan : 0;
+  let temp=task ? Number(task.temp) : 26;
+  if(!Number.isFinite(temp) || temp<16 || temp>32) temp=26;
+  setVal('sched_temp', temp);
+  const known=new Set(devs.map(d=>d.mac));
+  if(task){
+    selectedScheduleMacs=new Set((task.macs||[]).filter(m=>known.has(m)));
+  }else{
+    selectedScheduleMacs=new Set(devs[0] ? [devs[0].mac] : []);
+  }
+  selectedScheduleWeekdays=new Set((task && task.mode==='weekday') ? (task.weekdays||[]) : [1,2,3,4,5]);
+  selectedScheduleDays=new Set((task && task.mode==='calendar') ? (task.days||[]) : []);
+  const auto=task ? Number(task.auto_off_minutes||0) : 0;
+  document.getElementById('sched_autooff').checked=!!auto;
+  setVal('sched_autooff_min', auto || 40);
+  document.getElementById('sched_autooff_min').disabled=!auto;
+  syncScheduleActionButtons();
+  syncScheduleModeButtons();
+  renderScheduleAcChips();
+  renderScheduleDevicePicks();
+  renderScheduleWeekdayChips();
+  renderScheduleCalendar();
+  document.getElementById('schedModal').classList.add('show');
+  setTimeout(()=>{ try{ document.getElementById('sched_name').focus(); }catch(e){} },30);
+}
+function closeScheduleEditor(){
+  document.getElementById('schedModal').classList.remove('show');
+  editingScheduleId=null;
+}
+function syncScheduleActionButtons(){
+  document.querySelectorAll('#sched_action button').forEach(b=>b.classList.toggle('active', b.dataset.v===scheduleFormAction));
+  document.getElementById('sched_on_settings').style.display=(scheduleFormAction==='on')?'':'none';
+  document.getElementById('sched_autooff_row').style.display=(scheduleFormAction==='on')?'':'none';
+}
+function syncScheduleModeButtons(){
+  document.querySelectorAll('#sched_mode button').forEach(b=>b.classList.toggle('active', b.dataset.v===scheduleFormMode));
+  document.getElementById('sched_weekday_box').style.display=(scheduleFormMode==='weekday')?'':'none';
+  document.getElementById('sched_calendar_box').style.display=(scheduleFormMode==='calendar')?'':'none';
+}
+function setScheduleAction(v){ scheduleFormAction=v; syncScheduleActionButtons(); }
+function setScheduleMode(v){ scheduleFormMode=v; syncScheduleModeButtons(); }
+function syncScheduleAutoOff(){
+  document.getElementById('sched_autooff_min').disabled=!document.getElementById('sched_autooff').checked;
+}
+function renderScheduleAcChips(){
+  const modeBox=document.getElementById('sched_ac_mode');
+  if(modeBox){
+    modeBox.innerHTML=[1,2,3,4,5,6].map(m=>'<div class="chip '+(scheduleFormAcMode===m?'active':'')+'" onclick="setScheduleAcMode('+m+')">'+MODE_NAMES[m]+'</div>').join('');
+  }
+  const fanBox=document.getElementById('sched_fan');
+  if(fanBox){
+    fanBox.innerHTML=[0,1,2,3,4,5].map(f=>'<div class="chip '+(scheduleFormFan===f?'active':'')+'" onclick="setScheduleFan('+f+')">'+FAN_NAMES[f]+'</div>').join('');
+  }
+}
+function setScheduleAcMode(v){ scheduleFormAcMode=Number(v); renderScheduleAcChips(); }
+function setScheduleFan(v){ scheduleFormFan=Number(v); renderScheduleAcChips(); }
+function renderScheduleDevicePicks(){
+  const box=document.getElementById('sched_device_picks');
+  if(!box) return;
+  const devs=configData.devices||[];
+  let html='';
+  devs.forEach(d=>{
+    const st=scheduleDeviceStatus(d);
+    html+='<button type="button" class="devpick '+(selectedScheduleMacs.has(d.mac)?'sel':'')+(st.cls?' '+st.cls:'')+'" onclick="toggleScheduleDevice(\''+d.mac+'\')">'
+      +'<span>'+escapeHtml(d.name||d.mac)+'</span><span class="state">'+escapeHtml(st.text)+'</span></button>';
+  });
+  box.innerHTML=html;
+  const count=document.getElementById('sched_device_count');
+  if(count) count.textContent='已选 '+selectedScheduleMacs.size+' 台';
+}
+function toggleScheduleDevice(mac){
+  if(selectedScheduleMacs.has(mac)) selectedScheduleMacs.delete(mac); else selectedScheduleMacs.add(mac);
+  renderScheduleDevicePicks();
+}
+function selectScheduleDevices(all){
+  selectedScheduleMacs = all ? new Set((configData.devices||[]).map(d=>d.mac)) : new Set();
+  renderScheduleDevicePicks();
+}
+function renderScheduleWeekdayChips(){
+  const box=document.getElementById('sched_weekday_chips');
+  if(!box) return;
+  let html='';
+  for(let d=1;d<=7;d++){
+    html+='<button type="button" class="daychip '+(selectedScheduleWeekdays.has(d)?'sel':'')+'" onclick="toggleScheduleWeekday('+d+')">'+SCHEDULE_WEEKDAY_NAMES[d]+'</button>';
+  }
+  box.innerHTML=html;
+  const count=document.getElementById('sched_weekday_count');
+  if(count) count.textContent='已选 '+selectedScheduleWeekdays.size+' 天';
+}
+function toggleScheduleWeekday(n){
+  if(selectedScheduleWeekdays.has(n)) selectedScheduleWeekdays.delete(n); else selectedScheduleWeekdays.add(n);
+  renderScheduleWeekdayChips();
+}
+function selectScheduleWeekdays(kind){
+  if(kind==='all') selectedScheduleWeekdays=new Set([1,2,3,4,5,6,7]);
+  else selectedScheduleWeekdays=new Set();
+  renderScheduleWeekdayChips();
+}
+function renderScheduleCalendar(){
+  const grid=document.getElementById('sched_cal_grid');
+  if(!grid) return;
+  let html='';
+  for(let d=1;d<=31;d++){
+    html+='<button type="button" class="cal-day '+(selectedScheduleDays.has(d)?'sel':'')+'" onclick="toggleScheduleDay('+d+')">'+d+'</button>';
+  }
+  grid.innerHTML=html;
+  const count=document.getElementById('sched_cal_count');
+  if(count) count.textContent='已选 '+selectedScheduleDays.size+' 天';
+}
+function toggleScheduleDay(n){
+  if(selectedScheduleDays.has(n)) selectedScheduleDays.delete(n); else selectedScheduleDays.add(n);
+  renderScheduleCalendar();
+}
+function selectScheduleDays(kind){
+  if(kind==='odd') selectedScheduleDays=new Set(Array.from({length:16},(_,i)=>i*2+1));
+  else if(kind==='even') selectedScheduleDays=new Set(Array.from({length:15},(_,i)=>i*2+2));
+  else if(kind==='all') selectedScheduleDays=new Set(Array.from({length:31},(_,i)=>i+1));
+  else selectedScheduleDays=new Set();
+  renderScheduleCalendar();
+}
+async function saveScheduleTask(){
+  if(schedulePending){ toast('正在保存…'); return; }
+  const name=getVal('sched_name').trim();
+  const time=getVal('sched_time');
+  if(!selectedScheduleMacs.size){ toast('请至少关联一台空调'); return; }
+  if(!/^\d{2}:\d{2}$/.test(time)){ toast('请选择时间'); return; }
+  const temp=Number(getVal('sched_temp'));
+  if(!Number.isFinite(temp) || !Number.isInteger(temp) || temp<16 || temp>32){ toast('目标温度需为 16–32°C 的整数'); return; }
+  let autoOff=0;
+  if(scheduleFormAction==='on' && document.getElementById('sched_autooff').checked){
+    autoOff=Number(getVal('sched_autooff_min'));
+    if(!Number.isFinite(autoOff) || autoOff<1){ toast('请填写延时关机分钟数'); return; }
+    if(autoOff>1440){ toast('延时关机最多 24 小时'); return; }
+  }
+  let days=[];
+  if(scheduleFormMode==='calendar'){
+    days=[...selectedScheduleDays].sort((a,b)=>a-b);
+    if(!days.length){ toast('请至少选择一个日期'); return; }
+  }
+  let weekdays=[];
+  if(scheduleFormMode==='weekday'){
+    weekdays=[...selectedScheduleWeekdays].sort((a,b)=>a-b);
+    if(!weekdays.length){ toast('请至少选择一个星期'); return; }
+  }
+  const devs=configData.devices||[];
+  const chosen=[...selectedScheduleMacs].map(m=>devs.find(d=>d.mac===m)).filter(Boolean);
+  const verb=scheduleFormAction==='on'?'开机':'关机';
+  let autoName;
+  if(chosen.length===1) autoName=(chosen[0].name||chosen[0].mac)+' '+verb;
+  else if(chosen.length>1) autoName=(chosen[0].name||chosen[0].mac)+' 等 '+chosen.length+' 台 '+verb;
+  else autoName='定时'+verb;
+  const cur=configData.schedules||[];
+  const existing=editingScheduleId!==null ? cur.find(t=>t.id===editingScheduleId) : null;
+  const task={
+    id: editingScheduleId!==null ? editingScheduleId : null,
+    name: name || autoName,
+    macs: [...selectedScheduleMacs],
+    action: scheduleFormAction,
+    time: time,
+    enabled: existing ? !!existing.enabled : true,
+    mode: scheduleFormMode,
+    weekdays: weekdays,
+    days: days,
+    auto_off_minutes: autoOff,
+    ac_mode: scheduleFormAcMode,
+    temp: temp,
+    fan: scheduleFormFan
+  };
+  const next=editingScheduleId!==null ? cur.map(t=>t.id===editingScheduleId ? task : t) : cur.concat([task]);
+  const ok=await persistSchedules(next, '定时任务已保存');
+  if(ok) closeScheduleEditor();
+}
+document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeScheduleEditor(); });
 
 (function initTab(){
   let name='control';
