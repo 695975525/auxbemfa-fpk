@@ -64,6 +64,8 @@ FAN_TO_BL = {0: "AUTO", 1: "LOW", 2: "MEDIUM", 3: "HIGH", 4: "HIGH", 5: "LOW"}
 FAN_FROM_BL = {"AUTO": 0, "LOW": 1, "MEDIUM": 2, "HIGH": 3, "TURBO": 4, "MUTE": 5, "NONE": 0}
 SCHEDULE_MODE_NAMES = {1: "自动", 2: "制冷", 3: "制热", 4: "送风", 5: "除湿", 6: "睡眠"}
 SCHEDULE_FAN_NAMES = {0: "自动", 1: "1档", 2: "2档", 3: "3档", 4: "4档", 5: "5档"}
+STALE_SECONDS = 90
+RECONNECT_BACKOFF = 300
 
 controllers = {}
 BY_TOPIC = {}
@@ -231,20 +233,20 @@ class DeviceController:
                             self.last_ok = time.time()
                             self.last_error = ""
                             ok = True
-                        elif time.time() - self.last_ok > 35:
+                        elif time.time() - self.last_ok > STALE_SECONDS:
                             now = time.time()
                             self.last_error = "设备暂无响应，正在自动重连"
-                            if self.dev is not None and now - self._last_reconnect > 60:
+                            if self.dev is not None and now - self._last_reconnect > RECONNECT_BACKOFF:
                                 self._last_reconnect = now
                                 log.warning("空调 %s 状态查询无有效响应，尝试重新连接", self.name)
                                 self.dev = None
                 if ok:
                     self._publish_state()
-                elif time.time() - self.last_ok > 35:
+                elif time.time() - self.last_ok > STALE_SECONDS:
                     self.online = False
             except Exception as e:  # noqa: BLE001
                 log.warning("轮询 %s 失败: %s", self.name, e)
-                if time.time() - self.last_ok > 35:
+                if time.time() - self.last_ok > STALE_SECONDS:
                     self.online = False
                 self.dev = None
             time.sleep(self.poll_interval)
@@ -346,7 +348,7 @@ class DeviceController:
             "ip": self.ip,
             "topic": self.topic,
             "port": self.port,
-            "online": bool(self.online and (time.time() - self.last_ok < 40)),
+            "online": bool(self.online and (time.time() - self.last_ok < STALE_SECONDS)),
             "last_ok": self.last_ok,
             "power": "on" if str(st.get("power", "")).upper() == "ON" else "off",
             "mode": self.mode_code(),
@@ -505,7 +507,7 @@ def diag_json():
                 "topic": d.get("topic", ""),
                 "enabled": bool(d.get("enabled", True)),
                 "ac_connected": bool(c and c.dev is not None),
-                "ac_online": bool(c and c.online and (time.time() - c.last_ok < 40)),
+                "ac_online": bool(c and c.online and (time.time() - c.last_ok < STALE_SECONDS)),
                 "last_error": c.last_error if c else ("" if d.get("enabled", True) else "已停用"),
             }
         )
