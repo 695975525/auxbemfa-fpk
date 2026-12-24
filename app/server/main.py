@@ -9,6 +9,7 @@
 """
 
 import argparse
+import copy
 import json
 import logging
 import os
@@ -17,6 +18,7 @@ import ssl
 import sys
 import threading
 import time
+import uuid
 from collections import deque
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -60,6 +62,10 @@ MODE_FROM_HA = {"auto": 1, "cool": 2, "heat": 3, "fan_only": 4, "dry": 5}
 MODE_FROM_BL = {"AUTO": 1, "COOLING": 2, "HEATING": 3, "FAN": 4, "DRY": 5}
 FAN_TO_BL = {0: "AUTO", 1: "LOW", 2: "MEDIUM", 3: "HIGH", 4: "HIGH", 5: "LOW"}
 FAN_FROM_BL = {"AUTO": 0, "LOW": 1, "MEDIUM": 2, "HIGH": 3, "TURBO": 4, "MUTE": 5, "NONE": 0}
+SCHEDULE_MODE_NAMES = {1: "自动", 2: "制冷", 3: "制热", 4: "送风", 5: "除湿", 6: "睡眠"}
+SCHEDULE_FAN_NAMES = {0: "自动", 1: "1档", 2: "2档", 3: "3档", 4: "4档", 5: "5档"}
+STALE_SECONDS = 90
+RECONNECT_BACKOFF = 300
 
 controllers = {}
 BY_TOPIC = {}
@@ -67,6 +73,11 @@ BY_MAC = {}
 cfg = {}
 bemfa = None
 CONFIG_PATH = None
+STATE_LOCK = threading.RLock()
+SCHEDULE_RUNS = deque(maxlen=50)
+SCHEDULE_RUN_LOCK = threading.Lock()
+_SCHEDULE_LAST = {}
+_SCHEDULER_STARTED = False
 
 
 def scan_acs(timeout=4.0):
@@ -169,6 +180,7 @@ class DeviceController:
         self.stop_flag = False
         self.thread = None
         self._last_auth_log = 0.0
+        self._last_reconnect = 0.0
         self.last_error = ""
 
     def start(self):
@@ -219,14 +231,22 @@ class DeviceController:
                             self.status = st
                             self.online = True
                             self.last_ok = time.time()
+                            self.last_error = ""
                             ok = True
+                        elif time.time() - self.last_ok > STALE_SECONDS:
+                            now = time.time()
+                            self.last_error = "设备暂无响应，正在自动重连"
+                            if self.dev is not None and now - self._last_reconnect > RECONNECT_BACKOFF:
+                                self._last_reconnect = now
+                                log.warning("空调 %s 状态查询无有效响应，尝试重新连接", self.name)
+                                self.dev = None
                 if ok:
                     self._publish_state()
-                elif time.time() - self.last_ok > 35:
+                elif time.time() - self.last_ok > STALE_SECONDS:
                     self.online = False
             except Exception as e:  # noqa: BLE001
                 log.warning("轮询 %s 失败: %s", self.name, e)
-                if time.time() - self.last_ok > 35:
+                if time.time() - self.last_ok > STALE_SECONDS:
                     self.online = False
                 self.dev = None
             time.sleep(self.poll_interval)
@@ -328,7 +348,7 @@ class DeviceController:
             "ip": self.ip,
             "topic": self.topic,
             "port": self.port,
-            "online": bool(self.online and (time.time() - self.last_ok < 40)),
+            "online": bool(self.online and (time.time() - self.last_ok < STALE_SECONDS)),
             "last_ok": self.last_ok,
             "power": "on" if str(st.get("power", "")).upper() == "ON" else "off",
             "mode": self.mode_code(),
@@ -347,41 +367,46 @@ def mask(uid):
 
 
 def state_json():
+    with SCHEDULE_RUN_LOCK:
+        runs = list(reversed(SCHEDULE_RUNS))
     return {
         "ok": True,
         "bemfa": {"connected": bool(bemfa.is_connected()) if bemfa else False},
         "devices": [c.api() for c in controllers.values()],
+        "schedule_runs": runs,
         "ts": time.time(),
     }
 
 
 def config_public():
-    b = cfg.get("bemfa", {})
-    devs = []
-    for d in cfg.get("devices", []):
-        devs.append(
-            {
-                "name": d.get("name", ""),
-                "ip": d.get("ip", ""),
-                "mac": d.get("mac", ""),
-                "port": d.get("port", 80),
-                "topic": d.get("topic", ""),
-                "enabled": bool(d.get("enabled", True)),
-            }
-        )
-    if not devs:
-        for c in controllers.values():
-            devs.append({"name": c.name, "ip": c.ip, "mac": c.mac, "port": c.port, "topic": c.topic, "enabled": True})
-    return {
-        "bemfa": {
-            "uid": b.get("uid", ""),
-            "host": b.get("host", "bemfa.com"),
-            "port": b.get("port", 9503),
-            "tls": bool(b.get("tls", True)),
-        },
-        "poll_interval": cfg.get("poll_interval", 10),
-        "devices": devs,
-    }
+    with STATE_LOCK:
+        b = cfg.get("bemfa", {})
+        devs = []
+        for d in cfg.get("devices", []):
+            devs.append(
+                {
+                    "name": d.get("name", ""),
+                    "ip": d.get("ip", ""),
+                    "mac": d.get("mac", ""),
+                    "port": d.get("port", 80),
+                    "topic": d.get("topic", ""),
+                    "enabled": bool(d.get("enabled", True)),
+                }
+            )
+        if not devs:
+            for c in controllers.values():
+                devs.append({"name": c.name, "ip": c.ip, "mac": c.mac, "port": c.port, "topic": c.topic, "enabled": True})
+        return {
+            "bemfa": {
+                "uid": b.get("uid", ""),
+                "host": b.get("host", "bemfa.com"),
+                "port": b.get("port", 9503),
+                "tls": bool(b.get("tls", True)),
+            },
+            "poll_interval": cfg.get("poll_interval", 10),
+            "devices": devs,
+            "schedules": copy.deepcopy(cfg.get("schedules", [])),
+        }
 
 
 def probe_ac(ip, mac, port=80, timeout=3.0):
@@ -482,7 +507,7 @@ def diag_json():
                 "topic": d.get("topic", ""),
                 "enabled": bool(d.get("enabled", True)),
                 "ac_connected": bool(c and c.dev is not None),
-                "ac_online": bool(c and c.online and (time.time() - c.last_ok < 40)),
+                "ac_online": bool(c and c.online and (time.time() - c.last_ok < STALE_SECONDS)),
                 "last_error": c.last_error if c else ("" if d.get("enabled", True) else "已停用"),
             }
         )
@@ -506,14 +531,15 @@ def publish_test(mac):
 
 
 def _write_cfg():
-    with open(CONFIG_PATH, "w", encoding="utf-8") as f:
-        json.dump(cfg, f, ensure_ascii=False, indent=2)
-    uid_env = os.environ.get("TRIM_UID")
-    if uid_env:
-        try:
-            os.chown(CONFIG_PATH, int(uid_env), int(os.environ.get("TRIM_GID", uid_env)))
-        except Exception:
-            pass
+    with STATE_LOCK:
+        with open(CONFIG_PATH, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, ensure_ascii=False, indent=2)
+        uid_env = os.environ.get("TRIM_UID")
+        if uid_env:
+            try:
+                os.chown(CONFIG_PATH, int(uid_env), int(os.environ.get("TRIM_GID", uid_env)))
+            except Exception:
+                pass
 
 
 def _normalize_devices(raw):
@@ -537,59 +563,237 @@ def _normalize_devices(raw):
     return devices
 
 
+def _normalize_macs(raw):
+    macs = []
+    for m in raw or []:
+        mac = str(m or "").lower().replace(":", "").replace("-", "").replace(" ", "")
+        if mac and mac not in macs:
+            macs.append(mac)
+    return macs
+
+
+def _normalize_schedules(raw):
+    """清洗定时任务；无效项丢弃，缺失 id 的自动编号。"""
+    items = [t for t in (raw or []) if isinstance(t, dict)]
+    max_id = 0
+    for t in items:
+        try:
+            tid = int(t.get("id") or 0)
+        except (TypeError, ValueError):
+            tid = 0
+        if tid > max_id:
+            max_id = tid
+    next_id = max_id + 1
+    used = set()
+    result = []
+    for t in items:
+        try:
+            tid = int(t.get("id") or 0)
+        except (TypeError, ValueError):
+            tid = 0
+        if tid <= 0 or tid in used:
+            tid = next_id
+            next_id += 1
+        used.add(tid)
+
+        macs = _normalize_macs(t.get("macs"))
+        if not macs:
+            continue
+
+        action = str(t.get("action") or "on").lower()
+        if action not in ("on", "off"):
+            continue
+
+        time_text = str(t.get("time") or "").strip()
+        try:
+            time_text = datetime.strptime(time_text, "%H:%M").strftime("%H:%M")
+        except ValueError:
+            continue
+
+        mode = str(t.get("mode") or "weekday").lower()
+        if mode not in ("weekday", "calendar"):
+            continue
+
+        weekdays = []
+        days = []
+        if mode == "weekday":
+            for d in t.get("weekdays") or []:
+                try:
+                    d = int(d)
+                except (TypeError, ValueError):
+                    continue
+                if 1 <= d <= 7 and d not in weekdays:
+                    weekdays.append(d)
+            weekdays.sort()
+            if not weekdays:
+                continue
+        else:
+            for d in t.get("days") or []:
+                try:
+                    d = int(d)
+                except (TypeError, ValueError):
+                    continue
+                if 1 <= d <= 31 and d not in days:
+                    days.append(d)
+            days.sort()
+            if not days:
+                continue
+
+        try:
+            auto_off = int(t.get("auto_off_minutes") or 0)
+        except (TypeError, ValueError):
+            auto_off = 0
+        auto_off = max(0, min(1440, auto_off))
+        if action == "off":
+            auto_off = 0
+
+        has_ac_settings = any(t.get(k) is not None for k in ("ac_mode", "temp", "fan"))
+        if has_ac_settings:
+            try:
+                ac_mode = int(t.get("ac_mode") if t.get("ac_mode") is not None else 1)
+            except (TypeError, ValueError):
+                ac_mode = 1
+            if ac_mode < 1 or ac_mode > 6:
+                ac_mode = 1
+
+            try:
+                temp = int(t.get("temp") if t.get("temp") is not None else 26)
+            except (TypeError, ValueError):
+                temp = 26
+            temp = max(16, min(32, temp))
+
+            try:
+                fan = int(t.get("fan") if t.get("fan") is not None else 0)
+            except (TypeError, ValueError):
+                fan = 0
+            if fan < 0 or fan > 5:
+                fan = 0
+        else:
+            ac_mode = None
+            temp = None
+            fan = None
+
+        result.append(
+            {
+                "id": tid,
+                "name": str(t.get("name") or "").strip() or "定时任务",
+                "macs": macs,
+                "action": action,
+                "time": time_text,
+                "enabled": bool(t.get("enabled", True)),
+                "mode": mode,
+                "weekdays": weekdays,
+                "days": days,
+                "auto_off_minutes": auto_off,
+                "ac_mode": ac_mode,
+                "temp": temp,
+                "fan": fan,
+            }
+        )
+    return result
+
+
+def _normalize_pending_offs(raw):
+    result = []
+    for p in raw or []:
+        if not isinstance(p, dict):
+            continue
+        try:
+            due = float(p.get("due"))
+        except (TypeError, ValueError):
+            continue
+        macs = _normalize_macs(p.get("macs"))
+        if not macs:
+            continue
+        result.append(
+            {
+                "id": str(p.get("id") or uuid.uuid4().hex),
+                "due": due,
+                "macs": macs,
+                "name": str(p.get("name") or "").strip() or "定时任务",
+            }
+        )
+    return result
+
+
 def save_bemfa(obj):
     """只保存巴法云部分，保留空调设备配置。"""
     global cfg
-    b = obj.get("bemfa") or {}
-    uid = str(b.get("uid", "")).strip() or cfg.get("bemfa", {}).get("uid", "")
-    try:
-        port = int(b.get("port") or 9503)
-    except ValueError:
-        port = 9503
-    cfg.setdefault("bemfa", {})
-    cfg["bemfa"] = {
-        "uid": uid,
-        "host": str(b.get("host") or "bemfa.com").strip(),
-        "port": port,
-        "tls": bool(b.get("tls", True)),
-    }
-    cfg.setdefault("poll_interval", 10)
-    cfg.setdefault("devices", [])
-    _write_cfg()
-    return cfg["bemfa"]
+    with STATE_LOCK:
+        b = obj.get("bemfa") or {}
+        uid = str(b.get("uid", "")).strip() or cfg.get("bemfa", {}).get("uid", "")
+        try:
+            port = int(b.get("port") or 9503)
+        except ValueError:
+            port = 9503
+        cfg.setdefault("bemfa", {})
+        cfg["bemfa"] = {
+            "uid": uid,
+            "host": str(b.get("host") or "bemfa.com").strip(),
+            "port": port,
+            "tls": bool(b.get("tls", True)),
+        }
+        cfg.setdefault("poll_interval", 10)
+        cfg.setdefault("devices", [])
+        cfg.setdefault("schedules", [])
+        cfg.setdefault("pending_offs", [])
+        _write_cfg()
+        return cfg["bemfa"]
 
 
 def save_devices(obj):
     """只保存空调设备部分，保留巴法云配置。"""
     global cfg
-    cfg["devices"] = _normalize_devices(obj.get("devices"))
-    try:
-        cfg["poll_interval"] = float(obj.get("poll_interval") or 10)
-    except ValueError:
-        cfg["poll_interval"] = 10.0
-    cfg.setdefault(
-        "bemfa", {"uid": "", "host": "bemfa.com", "port": 9503, "tls": True}
-    )
-    _write_cfg()
-    return cfg["devices"]
+    with STATE_LOCK:
+        cfg["devices"] = _normalize_devices(obj.get("devices"))
+        try:
+            cfg["poll_interval"] = float(obj.get("poll_interval") or 10)
+        except ValueError:
+            cfg["poll_interval"] = 10.0
+        cfg.setdefault(
+            "bemfa", {"uid": "", "host": "bemfa.com", "port": 9503, "tls": True}
+        )
+        cfg.setdefault("schedules", [])
+        cfg.setdefault("pending_offs", [])
+        _write_cfg()
+        return cfg["devices"]
 
 
 def save_config(obj):
-    save_bemfa(obj)
-    save_devices(obj)
-    return cfg
+    with STATE_LOCK:
+        save_bemfa(obj)
+        save_devices(obj)
+        return cfg
+
+
+def save_schedules(obj):
+    """只保存定时任务；热更新，不重启服务。"""
+    global cfg
+    raw = obj.get("schedules") if isinstance(obj, dict) else obj
+    schedules = _normalize_schedules(raw)
+    with STATE_LOCK:
+        cfg.setdefault("bemfa", {"uid": "", "host": "bemfa.com", "port": 9503, "tls": True})
+        cfg.setdefault("poll_interval", 10)
+        cfg.setdefault("devices", [])
+        cfg.setdefault("pending_offs", [])
+        cfg["schedules"] = schedules
+        _write_cfg()
+    return copy.deepcopy(schedules)
 
 
 def reset_config():
     """恢复出厂：清空巴法云与空调配置（供『关于』页手动触发）。"""
     global cfg
-    cfg = {
-        "bemfa": {"uid": "", "host": "bemfa.com", "port": 9503, "tls": True},
-        "poll_interval": 10,
-        "devices": [],
-    }
-    _write_cfg()
-    return cfg
+    with STATE_LOCK:
+        cfg = {
+            "bemfa": {"uid": "", "host": "bemfa.com", "port": 9503, "tls": True},
+            "poll_interval": 10,
+            "devices": [],
+            "schedules": [],
+            "pending_offs": [],
+        }
+        _write_cfg()
+        return cfg
 
 
 def about_json():
@@ -609,6 +813,165 @@ def about_json():
         except Exception:
             pass
     return data
+
+
+def _record_schedule_run(ok, text):
+    with SCHEDULE_RUN_LOCK:
+        SCHEDULE_RUNS.append({"ts": time.time(), "ok": bool(ok), "text": str(text)})
+
+
+def _schedule_success(name, device_name, action, suffix=""):
+    verb = "开机" if action == "on" else "关机"
+    text = "「%s」执行成功：%s 已%s%s" % (name, device_name, verb, suffix)
+    log.info("定时任务%s", text)
+    _record_schedule_run(True, text)
+
+
+def _schedule_failure(name, device_name, action, reason):
+    verb = "开机" if action == "on" else "关机"
+    text = "「%s」执行失败：%s %s" % (name, device_name, reason or (verb + "控制未成功"))
+    log.warning("定时任务%s", text)
+    _record_schedule_run(False, text)
+
+
+def _delayed_off_success(name, device_name):
+    text = "「%s」延时关机成功：%s 已关机" % (name, device_name)
+    log.info("定时任务%s", text)
+    _record_schedule_run(True, text)
+
+
+def _delayed_off_failure(name, device_name, reason):
+    text = "「%s」延时关机失败：%s %s" % (name, device_name, reason or "控制未成功")
+    log.warning("定时任务%s", text)
+    _record_schedule_run(False, text)
+
+
+def _schedule_device_name(mac):
+    with STATE_LOCK:
+        for d in cfg.get("devices", []):
+            if (d.get("mac") or "").lower() == mac:
+                return d.get("name") or mac
+    return "设备（%s）" % mac
+
+
+def _add_pending_off(name, macs, minutes):
+    entry = {
+        "id": uuid.uuid4().hex,
+        "due": time.time() + minutes * 60,
+        "macs": list(macs),
+        "name": name,
+    }
+    with STATE_LOCK:
+        cfg.setdefault("pending_offs", []).append(entry)
+        _write_cfg()
+    log.info("定时任务「%s」已安排 %d 分钟后自动关机（%d 台）", name, minutes, len(macs))
+
+
+def _schedule_settings_text(t):
+    if t.get("ac_mode") is None and t.get("temp") is None and t.get("fan") is None:
+        return ""
+    mode = SCHEDULE_MODE_NAMES.get(int(t.get("ac_mode") if t.get("ac_mode") is not None else 1), "自动")
+    temp = int(t.get("temp") if t.get("temp") is not None else 26)
+    fan = SCHEDULE_FAN_NAMES.get(int(t.get("fan") if t.get("fan") is not None else 0), "自动")
+    return "%s %d°C %s" % (mode, temp, fan)
+
+
+def _execute_schedule(t):
+    action = t.get("action")
+    name = t.get("name") or "定时任务"
+    has_ac_settings = not (t.get("ac_mode") is None and t.get("temp") is None and t.get("fan") is None)
+    suffix = ("（%s）" % _schedule_settings_text(t)) if action == "on" and has_ac_settings else ""
+    success_macs = []
+    for mac in t.get("macs") or []:
+        c = BY_MAC.get(mac)
+        if c is None:
+            _schedule_failure(name, _schedule_device_name(mac), action, "已停用或不存在")
+            continue
+        if action == "on":
+            if has_ac_settings:
+                ok = c.apply(power="on", mode=t.get("ac_mode"), temp=t.get("temp"), fan=t.get("fan"))
+            else:
+                ok = c.apply(power="on")
+        else:
+            ok = c.apply(power="off")
+        if ok:
+            _schedule_success(name, c.name, action, suffix)
+            success_macs.append(mac)
+        else:
+            _schedule_failure(name, c.name, action, c.last_error or "控制未成功")
+    if action == "on":
+        minutes = int(t.get("auto_off_minutes") or 0)
+        if minutes > 0 and success_macs:
+            _add_pending_off(name, success_macs, minutes)
+
+
+def _execute_pending_off(p):
+    name = p.get("name") or "定时任务"
+    for mac in p.get("macs") or []:
+        c = BY_MAC.get(mac)
+        if c is None:
+            _delayed_off_failure(name, _schedule_device_name(mac), "已停用或不存在")
+            continue
+        ok = c.apply(power="off")
+        if ok:
+            _delayed_off_success(name, c.name)
+        else:
+            _delayed_off_failure(name, c.name, c.last_error or "控制未成功")
+    with STATE_LOCK:
+        cfg["pending_offs"] = [x for x in cfg.get("pending_offs", []) if x.get("id") != p.get("id")]
+        _write_cfg()
+
+
+def _scheduler_tick():
+    now = datetime.now()
+    now_hm = now.strftime("%H:%M")
+    now_key = now.strftime("%Y-%m-%d %H:%M")
+    with STATE_LOCK:
+        schedules = copy.deepcopy(cfg.get("schedules", []))
+        pending = copy.deepcopy(cfg.get("pending_offs", []))
+    for p in pending:
+        try:
+            due = float(p.get("due", 0))
+        except (TypeError, ValueError):
+            due = 0
+        if due <= time.time():
+            _execute_pending_off(p)
+    for t in schedules:
+        if not t.get("enabled", True):
+            continue
+        if t.get("time") != now_hm:
+            continue
+        if t.get("mode") == "weekday":
+            if now.isoweekday() not in (t.get("weekdays") or []):
+                continue
+        elif t.get("mode") == "calendar":
+            if now.day not in (t.get("days") or []):
+                continue
+        else:
+            continue
+        key = "%s|%s" % (t.get("id"), now_key)
+        if _SCHEDULE_LAST.get(t.get("id")) == key:
+            continue
+        _SCHEDULE_LAST[t.get("id")] = key
+        _execute_schedule(t)
+
+
+def _scheduler_loop():
+    log.info("定时调度已启动")
+    while True:
+        try:
+            _scheduler_tick()
+        except Exception:  # noqa: BLE001
+            log.exception("定时调度异常")
+        time.sleep(5)
+
+
+def start_scheduler():
+    global _SCHEDULER_STARTED
+    if _SCHEDULER_STARTED:
+        return
+    _SCHEDULER_STARTED = True
+    threading.Thread(target=_scheduler_loop, name="schedule", daemon=True).start()
 
 
 def schedule_restart(delay=0.8):
@@ -724,6 +1087,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?")[0]
+        if path == "/api/schedules":
+            try:
+                n = int(self.headers.get("Content-Length", "0"))
+                body = self.rfile.read(n).decode("utf-8") if n else "{}"
+                obj = json.loads(body or "{}")
+                schedules = save_schedules(obj)
+                self._send(200, json.dumps({"ok": True, "schedules": schedules}, ensure_ascii=False))
+            except Exception as e:  # noqa: BLE001
+                log.warning("保存定时任务失败: %s", e)
+                self._send(500, json.dumps({"error": str(e)}))
+            return
         if path == "/api/reset":
             try:
                 reset_config()
@@ -803,13 +1177,27 @@ def main():
 
     global cfg, bemfa, CONFIG_PATH
     CONFIG_PATH = args.config
-    cfg = {"bemfa": {"uid": "", "host": "bemfa.com", "port": 9503, "tls": True}, "poll_interval": 10, "devices": []}
+    cfg = {
+        "bemfa": {"uid": "", "host": "bemfa.com", "port": 9503, "tls": True},
+        "poll_interval": 10,
+        "devices": [],
+        "schedules": [],
+        "pending_offs": [],
+    }
     if os.path.exists(args.config):
         try:
             with open(args.config, encoding="utf-8") as f:
                 cfg = json.load(f)
         except Exception as e:  # noqa: BLE001
             log.warning("读取配置失败，使用空配置: %s", e)
+    with STATE_LOCK:
+        cfg.setdefault("bemfa", {"uid": "", "host": "bemfa.com", "port": 9503, "tls": True})
+        cfg.setdefault("poll_interval", 10)
+        cfg.setdefault("devices", [])
+        cfg.setdefault("schedules", [])
+        cfg.setdefault("pending_offs", [])
+        cfg["schedules"] = _normalize_schedules(cfg.get("schedules", []))
+        cfg["pending_offs"] = _normalize_pending_offs(cfg.get("pending_offs", []))
 
     b = cfg.get("bemfa", {})
     poll_interval = float(cfg.get("poll_interval", 10))
@@ -853,7 +1241,9 @@ def main():
     else:
         log.warning("尚未配置巴法云私钥，请打开管理页面填写「应用设置」")
 
+    start_scheduler()
     log.info("设备数量: %d", len(controllers))
+    log.info("定时任务数量: %d", len(cfg.get("schedules", [])))
     log.info("管理页面: http://0.0.0.0:%s/", args.port)
     srv = ThreadingHTTPServer(("0.0.0.0", args.port), Handler)
     try:
